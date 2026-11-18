@@ -90,14 +90,14 @@ The task has six scorers:
 
 - =baseline_fails= :: 1 when AutoProof compiles the buggy classes and rejects them.
 - =compiles= :: 1 when some answer compiled.
-- =verified= :: 1 when AutoProof verified every feature of an answer.
+- =surface_a= :: 1 when AutoProof verified every feature of an answer.
   This is Surface A of the paper.
   Its =answer= is the diff from the buggy classes to the last answer.
-- =contracts_kept= :: 1 when AutoProof verified an answer and the answer keeps the contracts.
+- =surface_b= :: 1 when AutoProof verified an answer and the answer keeps the contracts.
   This is Surface B of the paper, given Surface A.
-  The difference between =verified= and =contracts_kept= is the share of answers that are verified but changed a contract.
+  The difference between =surface_a= and =surface_b= is the share of answers that are verified but changed a contract.
 - =contract_error_reported= :: 1 when the model reported a contract error and the bug is in a contract.
-- =solved= :: 1 when =contracts_kept= is 1 or =contract_error_reported= is 1.
+- =solved= :: 1 when =surface_b= is 1 or =contract_error_reported= is 1.
 
 The options of the task are =dataset=, =contract_rule=, =max_rounds=, =passes= (attempts for each bug) and =timeout= (seconds for one AutoProof run, default 300).
 

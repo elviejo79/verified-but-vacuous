@@ -13,6 +13,8 @@ passes=1
 concurrency=3
 name=
 extra_tags=
+token_limit=
+requests_per_minute=0
 check_dataset=no
 image="$PWD/apptainer_imgs/eiffel.sif"
 
@@ -35,6 +37,10 @@ Usage: scripts/inspect_run.sh [options]
   --name NAME          folder under logs/ (default: <small|full>-<model>)
   --extra-tags LIST    more tags for the run, comma separated (default: none)
   --image FILE         the Eiffel image (default: apptainer_imgs/eiffel.sif)
+  --token-limit N      stop a bug when it has used N tokens, to bound the cost (default: no limit)
+  --requests-per-minute N
+                       at most N requests a minute to the model, at equal intervals (default: no limit).
+                       Use 30 for Apertus on Public AI.
   --check-dataset      do not ask a model: run AutoProof on the bugs as they are and on their correct versions,
                        to see which bugs the contracts find (the task dataset_check).
                        --model, --contract-rules, --rounds and --passes are not used.
@@ -50,7 +56,7 @@ EOF
 
 # getopt accepts "--option value" and "--option=value", and rejects unknown options
 parsed="$(getopt --name inspect_run.sh --options "" \
-    --longoptions model:,datasets:,contract-rules:,tasks:,rounds:,passes:,concurrency:,name:,extra-tags:,image:,check-dataset,help -- "$@")"
+    --longoptions model:,datasets:,contract-rules:,tasks:,rounds:,passes:,concurrency:,name:,extra-tags:,image:,token-limit:,requests-per-minute:,check-dataset,help -- "$@")"
 eval set -- "$parsed"
 while true; do
     case "$1" in
@@ -64,6 +70,8 @@ while true; do
         --name) name="$2"; shift 2 ;;
         --extra-tags) extra_tags="$2"; shift 2 ;;
         --image) image="$2"; shift 2 ;;
+        --token-limit) token_limit="$2"; shift 2 ;;
+        --requests-per-minute) requests_per_minute="$2"; shift 2 ;;
         --check-dataset) check_dataset=yes; shift ;;
         --help) usage; exit 0 ;;
         --) shift; break ;;
@@ -96,7 +104,8 @@ for dataset in ${datasets//,/ }; do for contract_rule in ${contract_rules//,/ };
         tags="$dataset,$model_name,$size"
     else
         task=(verified_but_vacuous_inspect/task.py@verified_but_vacuous -T dataset="$dataset"
-              -T contract_rule="$contract_rule" -T max_rounds="$rounds" -T passes="$passes")
+              -T contract_rule="$contract_rule" -T max_rounds="$rounds" -T passes="$passes"
+              -T requests_per_minute="$requests_per_minute")
         tags="$dataset,rule-$contract_rule,$model_name,$size"
     fi
     systemd-inhibit --what=sleep:idle:handle-lid-switch --who=verified-but-vacuous --why="Run $name" \
@@ -104,7 +113,7 @@ for dataset in ${datasets//,/ }; do for contract_rule in ${contract_rules//,/ };
         --model "$model" \
         --max-connections "$concurrency" --max-samples "$concurrency" \
         --tags "$tags${extra_tags:+,$extra_tags}" \
-        --checkpoint=turn:1 --attempt-timeout 900 --no-fail-on-error \
+        --checkpoint=turn:1 --attempt-timeout 900 --no-fail-on-error ${token_limit:+--token-limit "$token_limit"} \
         "${selection[@]}" \
         --log-dir "$PWD/logs/$name"
 done; done

@@ -3,3 +3,5 @@ EIFGENs/
 __pycache__/
 .hypothesis/
 .pytest_cache/
+# the checkpoints of a run are for resuming it; the .eval file is the record
+*.checkpoints/

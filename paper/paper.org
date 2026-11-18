@@ -167,7 +167,10 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 - GPT-5 Nano and Claude Sonnet 4.6: two of the three models of the published experiment, so their success rates there are the rates to compare with.
 - Apertus 70B and DeepSeek V4.1 Flash: two models with open weights.
 - The third model of the published experiment (Poolside Laguna XS) is not used.
-*** TODO Record the exact model identifiers, the provider of each, and the settings (reasoning on or off) when the runs start
+- Every model runs with the default settings of its provider, as in the published experiment; we set no temperature and no reasoning option.
+- The defaults differ between models (in the published experiment one model had reasoning off and the others on), so we do not rank the models against each other.
+  Every comparison of the paper is of a model with itself: verified against contracts kept, and rule stated against rule omitted.
+*** TODO Record the exact model identifiers, the provider of each, and what the default of each is (reasoning on or off) when the runs start
 - One epoch for each bug, to keep the cost low; a 95% interval does not need more, because the unit is the bug.
 - We decide on more epochs after the first results of buggy-java-jml-eiffel.
 

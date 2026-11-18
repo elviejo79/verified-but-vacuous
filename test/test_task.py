@@ -7,7 +7,7 @@ from inspect_ai import eval
 from inspect_ai.model import ModelOutput, get_model
 
 from verified_but_vacuous_inspect.autoproof import verdict
-from verified_but_vacuous_inspect.task import JML, MAPLE, apply_answer, dataset, verified_but_vacuous
+from verified_but_vacuous_inspect.task import JML, MAPLE, STRING_OR_COMMENT, apply_answer, dataset, verified_but_vacuous, without_comments
 
 
 def test_dataset_sizes():
@@ -16,6 +16,16 @@ def test_dataset_sizes():
     assert len(jml) == 531
     # one bug of bubble_sort has the class with the bug and the copy of the class it uses
     assert list(jml["bubble_sort_3"].metadata["files"]) == ["bubble_sort_3.e", "swap_in_array_3.e"]
+
+
+def test_samples_have_no_comments():
+    """The datasets give the correct line as a comment next to many bugs; no sample may keep a comment."""
+    assert without_comments('a := "x -- y" -- fix: a := 1\n\t-- note\nb') == 'a := "x -- y"\n\nb'
+    for name in (MAPLE, JML):
+        for sample in dataset(name):
+            for text in sample.metadata["files"].values():
+                assert "--" not in STRING_OR_COMMENT.sub(lambda found: "" if found.group(1) else '""', text), sample.id
+    assert "j >= n - i + 1" not in "".join({s.id: s for s in dataset(JML)}["bubble_sort_3"].metadata["files"].values())
 
 
 def test_apply_answer_matches_blocks_by_class():

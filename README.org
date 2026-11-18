@@ -77,6 +77,7 @@ apptainer shell apptainer_imgs/eiffel.sif
 
 =verified_but_vacuous_inspect/task.py= is one Inspect AI task for both datasets.
 Each sample is one bug: one or more Eiffel classes that AutoProof does not verify.
+The runner removes the comments of the classes, because 466 of the 531 bugs of =buggy-java-jml-eiffel= have the correct line as a comment next to the wrong one.
 The model gets the classes and the output of AutoProof, and answers with corrected classes.
 AutoProof checks the answer, and its output goes back to the model, for at most =max_rounds= rounds (default 10).
 

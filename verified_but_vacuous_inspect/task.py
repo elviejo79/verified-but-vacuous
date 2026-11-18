@@ -50,8 +50,22 @@ REVISION = """AutoProof does not accept the answer.
 Answer again with the complete text of every class that you change, each class in its own ```eiffel block."""
 
 
+# a verbatim string, a string or a character (kept), or a comment (removed)
+STRING_OR_COMMENT = re.compile(r'"\[.*?\]"|"(?:[^"%\n]|%.)*"|\'(?:[^\'%\n]|%.)+\'|(--[^\n]*)', re.DOTALL)
+
+
+def without_comments(text: str) -> str:
+    """`text` without its Eiffel comments. The line numbers do not change.
+
+    466 of the 531 bugs of buggy-java-jml-eiffel have the correct line as a comment next to the wrong one,
+    so the model must not see the comments.
+    """
+    stripped = STRING_OR_COMMENT.sub(lambda found: "" if found.group(1) else found.group(0), text)
+    return "\n".join(line.rstrip() for line in stripped.split("\n"))
+
+
 def read(path: Path) -> str:
-    return path.read_text(encoding="utf-8-sig")  # some files of the datasets start with a byte order mark
+    return without_comments(path.read_text(encoding="utf-8-sig"))  # some files start with a byte order mark
 
 
 def dataset(name: str) -> list[Sample]:

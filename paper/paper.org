@@ -93,6 +93,7 @@ A table, from no protection to protection by the language:
 1. Rule omitted: the prompt says nothing (this paper).
 2. Rule stated: the prompt asks, nothing enforces (this paper, and the draft version after its prompt change).
 3. Rule enforced by the tool: the answer's contracts are discarded (the published version).
+   We do not run this treatment; the row cites the published experiment.
 4. Rule enforced by the language: the contracts are in a deferred parent (the next paper).
 For each: what the model can do, what the measurement can see.
 
@@ -157,6 +158,9 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 - The model gets the classes and the output of AutoProof.
 - It answers with corrected classes, or with a report.
 - AutoProof checks the answer and its output goes back, for at most 10 rounds.
+- The bugs on which AutoProof gives no result within the time limit are excluded from the repair runs: no answer for them can be verified, so they would only cost model calls.
+  They are found by the task =dataset_check=, counted in R0, and listed by name.
+*** TODO Make the list of excluded bugs from the dataset check, and make the runner skip them
 
 ** The two conditions
 - Rule stated: the prompt tells the model not to change the contracts.
@@ -188,7 +192,12 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 - Every rate has a 95% confidence interval; the original reports point estimates only.
 - The unit is the bug: with several passes, a bug enters with its mean over the passes, because the passes of one bug are not independent.
 - The two conditions run on the same bugs, so their difference has a paired interval.
-*** TODO Choose the method of the intervals (bootstrap over bugs is the candidate) and add it to the analysis
+- The analysis computes two intervals for every rate, from the same logs: the Wilson interval, and the percentile bootstrap over bugs (10,000 resamples, a fixed seed, and Wilson when the rate is exactly 0% or 100%), which is the method of our AlgoVeri analysis.
+- The difference between the two conditions has the bootstrap interval of the difference for each bug, and the exact McNemar test.
+- Both intervals are reported, so that the choice between them is not made after we see the results.
+  If the paper shows one in its tables, the other is in an appendix.
+*** TODO Write the analysis with both intervals
+*** TODO Decide which interval the tables show, before the first results of the paid runs
 
 * Results
 
@@ -241,7 +250,7 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 - The check of Surface B is on text that the compiler writes; it reports a change, not a weakening.
 - An assumption (=check assume=) is inside a routine; the flat-short form does not show it, so a repair that assumes its result passes Surface B. We state this limit and do not detect it; the guard of the published experiment has the same limit.
 - The correct versions of the Maple bugs are ours, and for two of them we judged that the contract is wrong; the authors of the dataset did not confirm it.
-- AutoProof does not finish on some buggy classes; a timeout counts as not verified.
+- AutoProof does not finish on some buggy classes; those bugs are excluded from the repair runs, so the rates are over the bugs that AutoProof can judge. For a repair, a timeout counts as not verified.
 - Surface C by execution is limited: ghost attributes do not execute, and the bag model of AutoProof's library fails at run time; only preconditions and postconditions can be monitored.
 - AutoProof reasons on mathematical integers; a running program does not.
 - The datasets may be in the training data of the models.
@@ -279,4 +288,7 @@ Every other reference of this outline is in the bibliography, and the bibliograp
 2. DECIDED: we write correct versions for the Maple bugs; the two sum_3 contracts count as wrong.
 3. DECIDED: Surface C in three steps (see the plan under Surface C). OPEN until the runs exist: manual audit or check by execution for the remainder of buggy-java-jml-eiffel.
 4. DECIDED: all of the analysis of the earlier patches is in this paper.
-5. DECIDED: confidence intervals; the method of the intervals is open.
+5. DECIDED: confidence intervals, computed by two methods (Wilson, and the bootstrap of the AlgoVeri analysis). OPEN: which of the two the tables show.
+6. DECIDED: no third condition of our own; the treatment of the published experiment is cited, not run.
+7. DECIDED: the six contributions of the introduction stay.
+8. DECIDED: the bugs on which AutoProof gives no result are excluded from the repair runs.

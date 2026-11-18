@@ -71,6 +71,22 @@ From: debian:bookworm
     sed -i -e 's|user_options.has ("-branchtests")|has_option ("-branchtests")|' -e 's|user_options.has ("-mcdctests")|has_option ("-mcdctests")|' "$batch_command"
     test "$(grep -c -e 'has_option ("-branchtests")' -e 'has_option ("-mcdctests")' "$batch_command")" = 2
 
+    # Patch: make the generator of tests that -branchtests starts work on Linux and with the current classes.
+    # 1. It takes the name of the test class from the file name by splitting the path at backslashes, so on Linux
+    #    the class got the whole path as its name. The class PATH gives the last component on every platform.
+    # 2. It reads the value of Void from the locals of the state, where it no longer is: the counterexample has it
+    #    (`initial_name_to_raw`, as E2B_CE_TRACE_OF_ROUTINE uses it). The lookup failed with a call on a void target.
+    # 3. It builds the path of the branch log of AutoTest with backslashes.
+    tasks="$AP/framework/eiffel2boogie/tasks"
+    sed -i \
+        -e 's|l_file_name := test_file_name\.split (.\\.)\.last|if attached (create {PATH}.make_from_string (test_file_name)).entry as l_entry then l_file_name := l_entry.utf_8_name else l_file_name := test_file_name end|' \
+        -e 's|Result := initial_state\.locals \[object_name\]\.same_string (initial_state\.locals \["Void"\])|Result := attached initial_state.ce.initial_name_to_raw ["Void"] as l_void and then initial_state.locals [object_name].same_string (l_void)|' \
+        "$tasks/e2b_generate_test_script.e"
+    sed -i -e 's|\.extended ("\\auto_test\\log\\branch_log\.txt")|.extended ("auto_test").extended ("log").extended ("branch_log.txt")|' \
+        "$tasks/e2b_verify_for_full_coverage_tests_task.e"
+    test "$(grep -c -e 'make_from_string (test_file_name)).entry' -e 'initial_name_to_raw \["Void"\] as l_void' "$tasks/e2b_generate_test_script.e")" = 2
+    test "$(grep -c -e 'extended ("auto_test").extended ("log")' "$tasks/e2b_verify_for_full_coverage_tests_task.e")" = 1
+
     (cd /opt/reif/research && bash compile_c.sh)
     (cd "$AP" && ec -batch -config autoproof.ecf -target bench -finalize -c_compile)
 

@@ -27,3 +27,48 @@ A run is started from the repository root, for example:
 #+begin_src sh
 inspect eval verified_but_vacuous_inspect/task.py -T dataset=maple-recursive-eiffel --log-dir "$PWD/logs/<run-name>"
 #+end_src
+
+* The Eiffel image
+
+=apptainer_imgs/eiffel.sif= holds EiffelStudio 25.12, AutoProof, Boogie and Z3.
+Git ignores the file, so a new clone has to build it.
+All commands below are run from the repository root, except the build.
+
+** Build the image
+
+#+begin_src sh
+cd apptainer_imgs
+sh ../scripts/apptainer_setup/eiffel.sh
+#+end_src
+
+The first build takes about 20 minutes, because it also builds =eiffel-base.sif=.
+A later build reuses =eiffel-base.sif= and takes seconds.
+
+** Run the tests of the image
+
+#+begin_src sh
+apptainer test apptainer_imgs/eiffel.sif
+#+end_src
+
+The test asks AutoProof to verify one correct routine and one wrong routine.
+It passes when the last line is =AutoProof smoke test passed.=
+
+** Run AutoProof on a file of a dataset
+
+The datasets have no =.ecf= file, so the run uses =config/project.ecf=.
+The run is done in a copy, because AutoProof writes an =EIFGENs= directory next to the files.
+
+#+begin_src sh
+work="$(mktemp --directory)"
+cp config/project.ecf verified_but_vacuous_data/maple-recursive-eiffel/maple_recursive_absolute_1.e "$work"
+apptainer exec --pwd "$work" apptainer_imgs/eiffel.sif autoproof -batch -config project.ecf -autoproof MAPLE_RECURSIVE_ABSOLUTE_1 < /dev/null
+#+end_src
+
+This example has a bug, so the correct output has =Verification failed= for =MAPLE_RECURSIVE_ABSOLUTE_1.abs=.
+The exit code of =autoproof= is 0 even when the verification fails, so read the output.
+
+** Open a shell in the image
+
+#+begin_src sh
+apptainer shell apptainer_imgs/eiffel.sif
+#+end_src

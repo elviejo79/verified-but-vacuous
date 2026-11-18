@@ -1,0 +1,78 @@
+Bootstrap: docker
+From: debian:bookworm
+
+# SLOW BASE layer (build once, ~20 min): EiffelStudio 25.12 + AutoProof (Reif) + Boogie 2.11.1 + Z3, for static verification of Eiffel contracts.
+# Mirrors eiffel-tools/.devcontainer/post-create.sh. Build takes ~20 min (the AutoProof finalize is most of it).
+# Build eiffel.def on top of this image for fast iterations (warning tweaks, smoke test).
+# Usage inside the image:
+#   autoproof -batch -config x.ecf -autoproof CLASS[.feature] < /dev/null
+# The .ecf must use AutoProof's own base library, and its capabilities must match the variant:
+#   $AP/library/base/base-safe.ecf  void-safe:      concurrency support="none", void_safety support="all"
+#   $AP/library/base/base.ecf       not void-safe:  concurrency support="none", void_safety support="none"
+# Exit code is 0 even when verification fails: parse "Successfully verified" / "Verification failed" / "AutoProof error".
+# If Boogie cannot start, there are no per-feature result blocks at all and the exit code is still 0: treat that as a failure.
+
+%environment
+    export ISE_EIFFEL=/opt/Eiffel_25.12
+    export ISE_PLATFORM=linux-x86-64
+    export ISE_LIBRARY=/opt/reif/Src
+    export AP=/opt/reif/research/extension/autoproof
+    export DOTNET_ROOT=/opt/dotnet
+    export PATH=/opt/autoproof/bin:$ISE_EIFFEL/studio/spec/$ISE_PLATFORM/bin:$DOTNET_ROOT:$PATH
+
+%post
+    set -eu
+    BUILD=$(mktemp -d)  # not a fixed /tmp path: Apptainer binds the host /tmp, so leftovers from a failed build collide
+    REIF_COMMIT=cf0bb4d370bf59df9a005ac6ee15e4a1d5004e32
+    BOOGIE_TAG=v2.11.1
+    EIFFEL_URL=https://www.eiffel.com/cdn/EiffelStudio/25.12/98922/Eiffel_25.12_rev_98922-linux-x86-64.tar.bz2
+
+    # GUI libs are mandatory: ec and the AutoProof binary link libgtk-3 at load time even with -batch.
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        ca-certificates curl bzip2 git \
+        build-essential gcc make \
+        z3 \
+        libgtk-3-0 libgtk-3-dev libglu1-mesa libxtst6 libxrender1 libsm6
+
+    # .NET 6 SDK: Boogie 2.11.1 targets net6.0.
+    curl -sSL https://dot.net/v1/dotnet-install.sh -o $BUILD/dotnet-install.sh
+    bash $BUILD/dotnet-install.sh --channel 6.0 --install-dir /opt/dotnet
+    export DOTNET_ROOT=/opt/dotnet
+    export PATH=/opt/dotnet:$PATH
+    export DOTNET_CLI_TELEMETRY_OPTOUT=1
+
+    # Boogie.
+    git clone --depth 1 --branch "$BOOGIE_TAG" https://github.com/boogie-org/boogie.git $BUILD/boogie
+    (cd $BUILD/boogie && dotnet build Source/Boogie.sln)
+
+    # EiffelStudio 25.12 (24.05 fails to bootstrap Reif at Degree 3).
+    curl -L "$EIFFEL_URL" -o $BUILD/eiffelstudio.tar.bz2
+    tar -xjf $BUILD/eiffelstudio.tar.bz2 -C /opt
+
+    export ISE_EIFFEL=/opt/Eiffel_25.12
+    export ISE_PLATFORM=linux-x86-64
+    export ISE_LIBRARY=/opt/reif/Src
+    export EIFFEL_SRC=/opt/reif/Src  # autoproof-ext.ecf extends $EIFFEL_SRC/../research/...
+    export AP=/opt/reif/research/extension/autoproof
+    export PATH=$ISE_EIFFEL/studio/spec/$ISE_PLATFORM/bin:$PATH
+
+    # Reif / AutoProof, pinned.
+    git init /opt/reif
+    (cd /opt/reif && git fetch --depth 1 https://github.com/CI-CSE/reif.git "$REIF_COMMIT" && git checkout FETCH_HEAD)
+    (cd /opt/reif/research && bash compile_c.sh)
+    (cd "$AP" && ec -batch -config autoproof.ecf -target bench -finalize -c_compile)
+
+    # Wire Boogie and the AutoProof theory dir into EiffelStudio.
+    mkdir -p "$ISE_EIFFEL/studio/tools/boogie"
+    cp -rp $BUILD/boogie/Source/BoogieDriver/bin/Debug/net6.0/* "$ISE_EIFFEL/studio/tools/boogie/"
+    mv "$ISE_EIFFEL/studio/tools/boogie/BoogieDriver" "$ISE_EIFFEL/studio/tools/boogie/boogie"
+    ln -sfn "$AP" "$ISE_EIFFEL/studio/tools/autoproof"
+
+    # Keep only the finalized binary; EIFGENs is ~1.2 GB of build artefacts.
+    mkdir -p /opt/autoproof/bin
+    cp "$AP/EIFGENs/bench/F_code/autoproof" /opt/autoproof/bin/autoproof
+    # ponytail: Reif Src stays whole ($AP/library/base/base.ecf reads $ISE_LIBRARY/library/base); prune Src/Eiffel etc. if image size matters.
+    rm -rf "$AP/EIFGENs" /opt/reif/.git $BUILD/boogie $BUILD/eiffelstudio.tar.bz2 $BUILD/dotnet-install.sh
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*

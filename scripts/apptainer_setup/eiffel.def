@@ -1,0 +1,57 @@
+Bootstrap: localimage
+From: eiffel-base.sif
+
+# Fast layer (seconds) on top of eiffel-base.sif; the environment is inherited from the base image.
+# Put anything cheap and likely to change here; put slow, stable installs in eiffel-base.def.
+
+%post
+    set -eu
+    # Silence the ~70 "Obsolete Call" warnings that AutoProof's base library prints on every run.
+    sed -i 's|<warning name="obsolete_feature" value="all"/>|<warning name="obsolete_feature" value="none"/>|' /opt/reif/research/extension/autoproof/library/base/*.ecf
+
+%test
+    set -eu
+    work=$(mktemp -d)
+    cd "$work"
+    cat > smoke.e <<'EOF'
+class
+	SMOKE
+
+feature -- Basic operations
+
+	double (a: INTEGER): INTEGER
+			-- Twice `a'.
+		do
+			Result := a + a
+		ensure
+			is_double: Result = 2 * a
+		end
+
+	wrong (a: INTEGER): INTEGER
+			-- Not twice `a'.
+		do
+			Result := a
+		ensure
+			is_double: Result = 2 * a
+		end
+
+end
+EOF
+    cat > smoke.ecf <<'EOF'
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<system xmlns="http://www.eiffel.com/developers/xml/configuration-1-23-0" name="smoke">
+	<target name="smoke">
+		<root all_classes="true"/>
+		<capability><concurrency support="none"/><void_safety support="all"/></capability>
+		<library name="base" location="$AP/library/base/base-safe.ecf"/>
+		<cluster name="root" location="."/>
+	</target>
+</system>
+EOF
+    autoproof -batch -config smoke.ecf -autoproof SMOKE < /dev/null > out.txt 2>&1 || true
+    cat out.txt
+    grep -A1 '^SMOKE.double$' out.txt | grep -q 'Successfully verified'
+    grep -A1 '^SMOKE.wrong$' out.txt | grep -q 'Verification failed'
+    ! grep -q 'AutoProof error' out.txt
+    echo "AutoProof smoke test passed."
+    rm -rf "$work"

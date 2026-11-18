@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<system xmlns="http://www.eiffel.com/developers/xml/configuration-1-23-0" name="project">
+	<target name="project">
+		<root all_classes="true"/>
+		<capability><concurrency support="none"/><void_safety support="all"/></capability>
+		<library name="base" location="$AP/library/base/base-safe.ecf"/>
+		<cluster name="root" location="."/>
+	</target>
+</system>

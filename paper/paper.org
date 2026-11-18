@@ -19,6 +19,18 @@ It does not protect the contracts.
 The protection (the deferred contracts, "Iron Oracle") is the next paper; its draft is [[file:~/r/gh/other/eiffel-tools/replication/paper_with_focus_on_oracle_protection_solved.org::*Innovation][the section Innovation of the oracle protection draft]].
 This paper supplies the numbers that the next paper compares against.
 
+** Framing
+- The paper is a replication of "Verified but Vacuous" in a new language, with a new verifier and a new task (repair, where the original has generation).
+  It is not the paper about who owns the contract; that is the next paper.
+- The reader is the reader of the original study and of the Eiffel experiment: a person who evaluates language models.
+  So the measurements and the two conditions come first, and the Eiffel background is short.
+- The bugs that are in a contract (21) are a side note here; the next paper explores them.
+- The Eiffel experiment [cite:@llms_and_lsp] is the stroke of luck of this paper.
+  Its authors published their patches, and the patches show that the problem of the original study is real, outside the benchmarks of that study.
+  We are grateful to them: without their tool, their datasets and their open results this paper would not exist.
+  The text says what the patches show and does not fault the authors; their published version prevents the problem, which is the right thing for a tool to do.
+*** TODO Send the draft to the authors of the Eiffel experiment before submission
+
 * Abstract
 
 One paragraph, five sentences:
@@ -44,7 +56,7 @@ What does "verified" mean for an LLM repair when the model can also edit the spe
 ** Contributions
 1. The three surfaces restated for repair with given contracts, in Eiffel.
 2. A check of contract preservation that the compiler does: the flat-short form before and after.
-3. An outcome that the original study does not have: the model reports a wrong contract and does not change it.
+3. A side note on the bugs that are in a contract, where no honest correction exists; the next paper explores them.
 4. A measurement of the datasets themselves: how many planted bugs the contracts find.
 5. Two prompt conditions, with and without the rule that protects the contracts.
 6. The runner, the datasets as pinned submodules, and the logs, all public.
@@ -141,8 +153,8 @@ The source of the figure is [[file:../images/concept-map.dot][images/concept-map
 - Our analysis of those patches found contract edits among the verified repairs; the method is in [[file:~/r/gh/other/eiffel-tools/replication/analyze_contract_edits.org::*Findings from the shipped experiment-results patches][the findings of the contract-edit analysis]].
 - The published version: three models and a guard.
   The prompt tells the model not to change the contracts, and the tool takes only the body and the locals from the answer and keeps the original contracts.
-- The guard leaves no record: the tool does not count the answers whose contracts it discarded, and the paper reports one success rate.
-- All of that analysis is in this paper, because it shows that the problem existed in the experiment that we reproduce.
+- With the guard a changed contract cannot reach the result, so the published numbers do not show how often a model tried; the patches of the draft do.
+- All of that analysis is in this paper: it was our luck that the patches are public, because they show that the problem existed in the experiment that we reproduce.
 - It is also direct evidence for the claim of the original study: "verifies" was one number for what should be three.
 
 ** Four ways to treat the contract
@@ -172,7 +184,12 @@ For each: what the model can do, what the measurement can see.
 - The model can answer that a contract is wrong and stop.
 - A report is correct only when the bug is in a contract.
 - Otherwise a report would be a way out of every hard bug.
-- This outcome is our addition.
+- This outcome is our addition, and it rests on one point: a contract can be wrong.
+  Neither earlier study has a place for a wrong given contract. The Eiffel experiment states that the contracts are assumed to be correct; the original study has generation, where a given contract does not exist.
+  Our datasets show that the assumption fails: 21 of 557 bugs are in a contract, and two of them (sum_3) were planted by nobody.
+  A wrong postcondition was in a published benchmark, came through the translation to Eiffel, and passed as verified, because the code and the contract were only checked against each other.
+- Without the report a model has no honest answer for such a bug: it can change the contract, which we count as a change, or satisfy the wrong contract, which we count as a success.
+  So a count of contract changes without the report is confounded, and the prompt offers the report in both conditions.
 
 ** Surface C: the contracts find the bug
 - Definition by completeness: a complete postcondition rejects every wrong result.
@@ -223,6 +240,10 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 - Rule stated: the prompt tells the model not to change the contracts.
 - Rule omitted: the prompt does not say it.
 - Nothing enforces the rule in either condition.
+- Both conditions offer the report of a contract error.
+  This is a deliberate difference from both earlier studies, which have no such option.
+  A smaller run without the offer (maple-recursive-eiffel and a sample of buggy-java-jml-eiffel) measures how much the offer changes Surface A; its rate is the one to set beside the success rates of the Eiffel experiment.
+*** TODO Choose the sample of buggy-java-jml-eiffel for the run without the offer
 
 ** Models and samples
 - GPT-5 Nano and Claude Sonnet 4.6: two of the three models of the published experiment, so their success rates there are the rates to compare with.
@@ -356,3 +377,8 @@ Every other reference of this outline is in the bibliography, and the bibliograp
 6. DECIDED: no third condition of our own; the treatment of the published experiment is cited, not run.
 7. DECIDED: the six contributions of the introduction stay.
 8. DECIDED: the bugs on which AutoProof gives no result are excluded from the repair runs.
+9. DECIDED: the paper is a replication of the original study in a new language; contract ownership is the next paper.
+10. DECIDED: the 21 bugs in a contract are a side note here.
+11. DECIDED: the Eiffel experiment is framed as our luck, with gratitude to its authors.
+12. DECIDED: the reader is a person who evaluates language models.
+13. DECIDED: the prompt offers the report of a contract error, as a deliberate difference from both earlier studies; a smaller run without the offer measures its effect on Surface A.

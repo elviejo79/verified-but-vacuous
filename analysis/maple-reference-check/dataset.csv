@@ -1,0 +1,2 @@
+dataset,bugs,rejected,does not compile,verifies as it is,no result (timeout),no result (no output),rejected %,rejected % wilson,rejected % bootstrap,correct versions,correct versions verified
+maple-recursive-eiffel,26,26,0,0,0,0,100.00,87.1 to 100.0,87.1 to 100.0,26,26

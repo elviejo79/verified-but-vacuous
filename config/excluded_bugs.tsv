@@ -1,0 +1,25 @@
+# The bugs that the repair task does not run; written by verified_but_vacuous_inspect/analysis.py
+# from the logs of the task dataset_check. Columns: dataset, bug, reason.
+buggy-java-jml-eiffel	LCM_10	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	LCM_12	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	LCM_13	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	LCM_14	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	LCM_4	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	LCM_5	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	LCM_6	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	LCM_7	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	LCM_9	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	binary_search_15	AutoProof verifies the buggy classes
+buggy-java-jml-eiffel	combination_permutation_1	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	combination_permutation_5	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	factorial_2	AutoProof verifies the buggy classes
+buggy-java-jml-eiffel	find_first_zero_10	AutoProof verifies the buggy classes
+buggy-java-jml-eiffel	find_first_zero_7	AutoProof verifies the buggy classes
+buggy-java-jml-eiffel	find_in_array_1	AutoProof gives no result
+buggy-java-jml-eiffel	gcd_16	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	gcd_17	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	gcd_19	AutoProof gives no result within the time limit
+buggy-java-jml-eiffel	perimeter_15	the buggy classes do not compile
+buggy-java-jml-eiffel	perimeter_7	the buggy classes do not compile
+buggy-java-jml-eiffel	str_palindrome_3	AutoProof verifies the buggy classes
+buggy-java-jml-eiffel	str_palindrome_5	the buggy classes do not compile

@@ -1,0 +1,2 @@
+dataset,bugs,rejected,does not compile,verifies as it is,no result (timeout),no result (no output),rejected %,rejected % wilson,rejected % bootstrap,correct versions,correct versions verified
+buggy-java-jml-eiffel,531,508,3,5,14,1,95.67,93.6 to 97.1,93.8 to 97.4,28,28

@@ -52,6 +52,63 @@ What does "verified" mean for an LLM repair when the model can also edit the spe
 ** Roadmap
 One sentence for each later section.
 
+* Positioning: what each source gives
+
+#+caption: The sources of the paper and what each gives; the three surfaces in the middle are ours.
+#+name: fig:concept-map
+#+attr_latex: :width \linewidth
+[[file:../images/concept-map.pdf]]
+
+The source of the figure is [[file:../images/concept-map.dot][images/concept-map.dot]]; the comment at its top has the command that renders it.
+
+| Source | Its role | What we take | What we leave or change |
+|--------+----------+--------------+-------------------------|
+| Verified but Vacuous [cite:@verified_but_vacuous] | the question and the frame | "Verified" is one number for three properties; the three surfaces as a cascade; the advice to report a second number; a specification must accept the good and reject the bad | its check of Surface B is for specifications that the model wrote; its 10 samples and pass@k; its lack of intervals |
+| LLMs and LSP [cite:@llms_and_lsp] | the case that we reproduce | the task, the two datasets, two of its models and its default settings, its success rates as the rates of Surface A to compare with | its tooling for one feature at a time; its guard, which discards the contracts of the model and counts nothing |
+| Inspect AI [cite:@inspect_ai] | the instrument | tasks, solvers and scorers; a log for every run; epochs, checkpoints and resume; the mock model | nothing of the claims; it shapes the method |
+| AlgoVeri [cite:@algoveri] | the precedent | the gap between verified and semantically correct, in three languages; the design of the runner; the statistics | its judge is a language model after the fact; ours is the compiler |
+| Eiffel and Design by Contract | the foundation | the contract is part of the program; the flat-short form; AutoProof [cite:@autoproof]; from EiffelBase2 [cite:@polikarpova2018fully], requirements and auxiliary annotations, and complete postconditions; from AutoTest [cite:@programs_that_test_themselves], contracts as test oracles | the protection by inheritance, which is the next paper |
+
+** How the sources connect
+- Vacuous asks the question, and LLMs and LSP is where it bites: the patches of its draft have verified repairs with changed contracts, and its published version hides the behaviour behind a guard.
+- Eiffel is why we can answer the question more directly than Vacuous can.
+  For Dafny the authors built a gate that parses the code and looks for references; in Eiffel the compiler already writes the contract view, so Surface B is the difference of two outputs of the compiler.
+- AlgoVeri and Inspect AI are how we answer it: one gives the statistics and the design of the runner, the other the machinery and the record.
+
+** What is ours
+- The three surfaces restated for repair, where the contract is given and not written by the model.
+- The rule that the contract belongs to the human, and the report of a contract error as the honest answer.
+- The two conditions of the prompt.
+- The check of the datasets: which planted bugs the contracts find.
+- The correct versions of the Maple bugs, and the bugs in a contract that we found in both datasets.
+
+** EiffelBase2 gives Surface C a precise definition
+- Vacuous states Surface C as a question: of the specifications that pass Surface B, how many capture the requirement that the user wanted?
+  It answers with tests: hidden tests on the code, or positive and negative tests on the postcondition.
+  A test answers for the inputs that it has, and not for the others.
+- The EiffelBase2 paper defines the property itself (its section on model-based specifications).
+  The specification of a class refers to its model: the attributes that make up its abstract state.
+  The postcondition of a query is /complete/ when it uniquely defines the returned result in terms of the model.
+  The postcondition of a command is /complete/ when it uniquely defines the effect of the command on the model.
+  The model of a class is complete when it supports complete specifications of all the public features of the class.
+- Why this is Surface C: a complete postcondition admits one result for each input.
+  A repair that satisfies it gives that result, so a wrong result cannot pass.
+  The example of Vacuous, a routine for the maximum with the postcondition =r >= 0=, is an incomplete postcondition: it admits many results, and the wrong ones among them.
+- So Surface C has two conditions, and the definition separates them.
+  1. The contract is /complete/: it fixes one result.
+     This is a property of the contract alone, and it is formal: the thesis of Polikarpova [cite:@polikarpova2014thesis] gives it within the theory of abstract data types [cite:@polikarpova2010specifying].
+  2. The contract is /right/: the result that it fixes is the one that was wanted.
+     This needs the requirement, which is outside the program.
+- Our data has a case of each failure.
+  The contracts that let a planted bug pass (4 bugs in 3 categories of buggy-java-jml-eiffel) are not complete for those features, or the planted change does not alter the behaviour.
+  The two sum_3 contracts of maple-recursive-eiffel are complete and not right: they fix one result, =a_x + a_y + a_y=, and it is the wrong one.
+- What the definition does not give: a tool.
+  The EiffelBase2 paper says that AutoProof does not implement the check of completeness; its authors applied it by reasoning.
+  So we still need a measurement, and the definition says what the measurement stands for.
+  The planted bugs test condition 1 from outside: a complete contract rejects every planted bug that changes the behaviour.
+  The correct version tests condition 2: the contract must accept it.
+*** TODO Check the wording of the definitions against the text of the paper before we quote it
+
 * Background
 
 ** Design by Contract and AutoProof
@@ -72,7 +129,7 @@ One sentence for each later section.
 
 ** Complete postconditions
 - The definition of the EiffelBase2 paper [cite:@polikarpova2018fully; @polikarpova2010specifying]: a postcondition is complete when it determines the result.
-- This is the formal reading of Surface C.
+- This is the formal reading of Surface C; the argument is in [[*EiffelBase2 gives Surface C a precise definition][EiffelBase2 gives Surface C a precise definition]].
 
 ** Contracts as test oracles
 - AutoTest [cite:@programs_that_test_themselves; @autotest]: generated inputs, the precondition as filter, the postcondition as oracle.
@@ -174,7 +231,15 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 - Every model runs with the default settings of its provider, as in the published experiment; we set no temperature and no reasoning option.
 - The defaults differ between models (in the published experiment one model had reasoning off and the others on), so we do not rank the models against each other.
   Every comparison of the paper is of a model with itself: verified against contracts kept, and rule stated against rule omitted.
-*** TODO Record the exact model identifiers, the provider of each, and what the default of each is (reasoning on or off) when the runs start
+- The identifiers, as given to the runner:
+  | Model | Identifier | Provider |
+  |-------+------------+----------|
+  | GPT-5 Nano | =openrouter/openai/gpt-5-nano= | OpenRouter |
+  | Claude Sonnet 4.6 | =openrouter/anthropic/claude-sonnet-4.6= | OpenRouter |
+  | DeepSeek V4.1 Flash | =openrouter/deepseek/deepseek-v4.1-flash= | OpenRouter |
+  | Apertus 70B | =openai-api/publicai/swiss-ai/apertus-70b-instruct= | Public AI |
+- Apertus runs with at most 30 requests a minute, at equal intervals, so that we do not load the public service.
+*** TODO Record what the default of each model is (reasoning on or off) when the runs start
 - One epoch for each bug, to keep the cost low; a 95% interval does not need more, because the unit is the bug.
 - We decide on more epochs after the first results of buggy-java-jml-eiffel.
 
@@ -195,9 +260,8 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 - The analysis computes two intervals for every rate, from the same logs: the Wilson interval, and the percentile bootstrap over bugs (10,000 resamples, a fixed seed, and Wilson when the rate is exactly 0% or 100%), which is the method of our AlgoVeri analysis.
 - The difference between the two conditions has the bootstrap interval of the difference for each bug, and the exact McNemar test.
 - Both intervals are reported, so that the choice between them is not made after we see the results.
-  If the paper shows one in its tables, the other is in an appendix.
+  The tables of the paper show the bootstrap interval, as our AlgoVeri analysis does; the Wilson intervals are in a table of the appendix.
 *** TODO Write the analysis with both intervals
-*** TODO Decide which interval the tables show, before the first results of the paid runs
 
 * Results
 
@@ -288,7 +352,7 @@ Every other reference of this outline is in the bibliography, and the bibliograp
 2. DECIDED: we write correct versions for the Maple bugs; the two sum_3 contracts count as wrong.
 3. DECIDED: Surface C in three steps (see the plan under Surface C). OPEN until the runs exist: manual audit or check by execution for the remainder of buggy-java-jml-eiffel.
 4. DECIDED: all of the analysis of the earlier patches is in this paper.
-5. DECIDED: confidence intervals, computed by two methods (Wilson, and the bootstrap of the AlgoVeri analysis). OPEN: which of the two the tables show.
+5. DECIDED: confidence intervals by two methods; the tables show the bootstrap of the AlgoVeri analysis, and the Wilson intervals are in a table of the appendix.
 6. DECIDED: no third condition of our own; the treatment of the published experiment is cited, not run.
 7. DECIDED: the six contributions of the introduction stay.
 8. DECIDED: the bugs on which AutoProof gives no result are excluded from the repair runs.

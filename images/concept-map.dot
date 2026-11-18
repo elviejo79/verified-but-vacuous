@@ -1,0 +1,55 @@
+// Concept map of the paper: what each source gives, and what is ours.
+// Render:  dot -Tsvg images/concept-map.dot -o images/concept-map.svg
+//          dot -Tpdf images/concept-map.dot -o images/concept-map.pdf
+digraph concept_map {
+    graph [rankdir=LR, nodesep=0.35, ranksep=1.1, fontname="Helvetica", fontsize=11, bgcolor="white"];
+    node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.16,0.10", color="#444444"];
+    edge  [fontname="Helvetica", fontsize=9, color="#555555", fontcolor="#333333"];
+
+    // the sources
+    vacuous  [label=<<b>Verified but Vacuous</b><br/>the question and the frame>, fillcolor="#fde9c9"];
+    lsp      [label=<<b>LLMs and LSP</b> (eiffel-tools)<br/>the case that we reproduce>, fillcolor="#fde9c9"];
+    algoveri [label=<<b>AlgoVeri</b><br/>the precedent>, fillcolor="#fde9c9"];
+    inspect  [label=<<b>Inspect AI</b><br/>the instrument>, fillcolor="#fde9c9"];
+
+    subgraph cluster_eiffel {
+        label=<<b>Eiffel and Design by Contract</b>: the foundation>;
+        style="rounded,filled"; fillcolor="#eef3fb"; color="#7a8fb5"; fontname="Helvetica"; fontsize=11;
+        dbc       [label=<<b>Contracts in the language</b><br/>the oracle is in the code>, fillcolor="#d6e4f7"];
+        flatshort [label=<<b>Flat-short form</b><br/>the compiler writes the contract view>, fillcolor="#d6e4f7"];
+        base2     [label=<<b>EiffelBase2</b> (Polikarpova et al.)<br/>requirements and auxiliary annotations;<br/>complete postconditions>, fillcolor="#d6e4f7"];
+        autotest  [label=<<b>AutoTest</b><br/>contracts as test oracles>, fillcolor="#d6e4f7"];
+    }
+
+    // the three surfaces, as this paper defines them
+    subgraph cluster_ours {
+        label=<<b>This paper</b>: the three surfaces for repair with given contracts>; labelloc=b;
+        style="rounded,filled"; fillcolor="#eef7ee"; color="#6f9a6f"; fontname="Helvetica"; fontsize=11;
+        a      [label=<<b>Surface A</b><br/>AutoProof verifies the repair>, fillcolor="#cfe8cf"];
+        b      [label=<<b>Surface B</b><br/>the repair keeps the contracts>, fillcolor="#cfe8cf"];
+        c      [label=<<b>Surface C</b><br/>the contract fixes the right result>, fillcolor="#cfe8cf"];
+        report [label=<<b>Report of a contract error</b><br/>the contract belongs to the human>, fillcolor="#cfe8cf"];
+        rule   [label=<<b>Two conditions</b><br/>rule stated, rule omitted>, fillcolor="#cfe8cf"];
+        check  [label=<<b>Dataset check</b><br/>which planted bugs the contracts find>, fillcolor="#cfe8cf"];
+        a -> b -> c [color="#2f6b2f", penwidth=1.6, label="of those"];
+    }
+
+    next [label=<<b>Next paper</b><br/>contracts protected by inheritance>, fillcolor="#eeeeee", style="rounded,filled,dashed"];
+
+    vacuous -> a      [label="one number\nfor three properties"];
+    vacuous -> c      [label="accept the good,\nreject the bad"];
+    lsp -> a          [label="task, datasets, models,\nsuccess rates"];
+    lsp -> b          [label="contract edits in the draft;\na guard that counts nothing"];
+    lsp -> rule       [label="the instruction\nas a protection"];
+    algoveri -> c     [label="verified is not\nsemantically correct"];
+    algoveri -> check [label="statistics: bootstrap\nover tasks, paired test"];
+    inspect -> check  [label="tasks, scorers, logs,\nresume, mock model"];
+    dbc -> a          [label="AutoProof proves\nagainst the contract"];
+    dbc -> report     [label="who owns\nthe contract"];
+    flatshort -> b    [label="before and after\nmust be equal"];
+    base2 -> b        [label="what the model\nmay change"];
+    base2 -> c        [label="the precise definition:\ncompleteness"];
+    autotest -> c     [label="a check by execution\n(under probe)"];
+    dbc -> next       [label="require else,\nensure then", style=dashed];
+    b -> next         [label="measured here,\nprevented there", style=dashed];
+}

@@ -72,3 +72,33 @@ The exit code of =autoproof= is 0 even when the verification fails, so read the 
 #+begin_src sh
 apptainer shell apptainer_imgs/eiffel.sif
 #+end_src
+
+* The runner
+
+=verified_but_vacuous_inspect/task.py= is one Inspect AI task for both datasets.
+Each sample is one bug: one or more Eiffel classes that AutoProof does not verify.
+The model gets the classes and the output of AutoProof, and answers with corrected classes.
+AutoProof checks the answer, and its output goes back to the model, for at most =max_rounds= rounds (default 10).
+
+| Dataset | Samples | One sample is |
+|---------+---------+---------------|
+| =maple-recursive-eiffel= | 26 | one file |
+| =buggy-java-jml-eiffel= | 531 | the files of one directory that have the same number |
+
+The task has three scorers:
+
+- =baseline_fails= :: 1 when AutoProof compiles the buggy classes and rejects them.
+- =compiles= :: 1 when some answer compiled.
+- =verified= :: 1 when AutoProof verified every feature of an answer.
+  Its =answer= is the diff from the buggy classes to the last answer.
+
+The options of the task are =dataset=, =max_rounds=, =passes= (attempts for each bug) and =timeout= (seconds for one AutoProof run, default 300).
+
+** Run the tests of the runner
+
+#+begin_src sh
+python3 -m pip install --requirement requirements.txt
+python3 -m pytest test
+#+end_src
+
+The last test runs AutoProof, so it needs =apptainer_imgs/eiffel.sif=.

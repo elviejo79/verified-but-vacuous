@@ -1,3 +1,5 @@
 apptainer_imgs/*.sif
 EIFGENs/
 __pycache__/
+.hypothesis/
+.pytest_cache/

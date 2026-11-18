@@ -55,3 +55,57 @@ EOF
     ! grep -q 'AutoProof error' out.txt
     echo "AutoProof smoke test passed."
     rm -rf "$work"
+
+    # Second test: the generation of tests by AutoProof (-branchtests).
+    # AutoProof plants a contradiction in every branch of a routine and writes one test for each branch,
+    # with the inputs of the counterexample. The class has two branches and an INTEGER_16 argument:
+    # that type was once taken for an object, and the generation did not end.
+    # The generation repeats its search 20 times, so this test takes about two minutes.
+    work=$(mktemp -d)
+    cd "$work"
+    cat > smoke_branches.e <<'EOF'
+class
+	SMOKE_BRANCHES
+
+feature -- Basic operations
+
+	absolute (x: INTEGER_16): INTEGER_16
+			-- `x' without its sign.
+		do
+			if x >= 0 then
+				Result := x
+			else
+				Result := -x
+			end
+		ensure
+			same_when_non_negative: x >= 0 implies Result = x
+			opposite_when_negative: x < 0 implies Result = -x
+		end
+
+end
+EOF
+    cat > smoke.ecf <<'EOF'
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<system xmlns="http://www.eiffel.com/developers/xml/configuration-1-23-0" name="smoke">
+	<target name="smoke">
+		<root all_classes="true"/>
+		<capability><concurrency support="none"/><void_safety support="all"/></capability>
+		<library name="base" location="$AP/library/base/base-safe.ecf"/>
+		<cluster name="root" location="."/>
+	</target>
+</system>
+EOF
+    timeout 600 autoproof -batch -config smoke.ecf -autoproof -bulk -branchtests SMOKE_BRANCHES < /dev/null > out.txt 2>&1 || true
+    grep -q 'Test generation finished' out.txt || { tail -n 40 out.txt; echo "The generation of tests did not finish."; exit 1; }
+    cat failed_tests.e
+    # a valid class header, one test for each of the two branches, and an input for each test
+    head -n 1 failed_tests.e | grep -q '^class FAILED_TESTS$'
+    grep -q '^	test_SMOKE_BRANCHES_absolute_1$' failed_tests.e
+    grep -q '^	test_SMOKE_BRANCHES_absolute_2$' failed_tests.e
+    test "$(grep -c '^			x := ' failed_tests.e)" = 2
+    test "$(grep -c 'absolute_result := current_object.absolute (x)' failed_tests.e)" = 2
+    # one input takes each branch: one is negative and one is not
+    grep -q '^			x := (- [0-9]*)$' failed_tests.e
+    grep -q '^			x := [0-9]*$' failed_tests.e
+    echo "Test generation smoke test passed."
+    rm -rf "$work"

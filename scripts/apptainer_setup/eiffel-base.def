@@ -86,6 +86,15 @@ From: debian:bookworm
         "$tasks/e2b_verify_for_full_coverage_tests_task.e"
     test "$(grep -c -e 'make_from_string (test_file_name)).entry' -e 'initial_name_to_raw \["Void"\] as l_void' "$tasks/e2b_generate_test_script.e")" = 2
     test "$(grep -c -e 'extended ("auto_test").extended ("log")' "$tasks/e2b_verify_for_full_coverage_tests_task.e")" = 1
+    # 4. It knows INTEGER and INTEGER_32 as basic types, and not the other sizes. An INTEGER_16 argument was taken
+    #    for an object, and its field `item' was followed without end. Every size of a basic type is now basic.
+    # 5. It asks whether an object is an alias of another with the value of the object, also when the
+    #    counterexample has no value for it; that was a call on a void target.
+    sed -i \
+        -e 's|if type\.same_string ("INTEGER") or type\.same_string ("INTEGER_32") or|if type.starts_with ("INTEGER") or type.starts_with ("NATURAL") or type.starts_with ("REAL") or type.starts_with ("CHARACTER") or type.same_string ("POINTER") or|' \
+        -e 's|if alias_groups\.has (object_value) and not alias_groups \[object_value\] \[1\]\.same_string (object_name) then|if object_value /= Void and then alias_groups.has (object_value) and then not alias_groups [object_value] [1].same_string (object_name) then|' \
+        "$tasks/e2b_generate_test_script.e"
+    test "$(grep -c -e 'if type.starts_with ("INTEGER") or type.starts_with ("NATURAL")' -e 'if object_value /= Void and then alias_groups.has (object_value)' "$tasks/e2b_generate_test_script.e")" = 2
 
     (cd /opt/reif/research && bash compile_c.sh)
     (cd "$AP" && ec -batch -config autoproof.ecf -target bench -finalize -c_compile)

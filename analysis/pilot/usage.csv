@@ -1,0 +1,9 @@
+model,dataset,input_tokens sum,input_tokens mean,input_tokens max,output_tokens sum,output_tokens mean,output_tokens max,rounds sum,rounds mean,rounds max,attempts
+openai-api/publicai/swiss-ai/apertus-70b-instruct,buggy-java-jml-eiffel,92096,11512.00,30070,109418,13677.25,40572,56,7.00,10,8
+openai-api/publicai/swiss-ai/apertus-70b-instruct,maple-recursive-eiffel,11972,1995.33,3891,5386,897.67,2071,33,5.50,10,6
+openrouter/anthropic/claude-sonnet-4.6,buggy-java-jml-eiffel,139511,13951.10,76605,29020,2902.00,7164,17,1.70,6,10
+openrouter/anthropic/claude-sonnet-4.6,maple-recursive-eiffel,2348,587.00,652,1932,483.00,743,4,1.00,1,4
+openrouter/deepseek/deepseek-v4.1-flash,buggy-java-jml-eiffel,46303,5787.88,18578,204556,25569.50,88579,9,1.12,2,8
+openrouter/deepseek/deepseek-v4.1-flash,maple-recursive-eiffel,2274,568.50,631,15036,3759.00,6635,4,1.00,1,4
+openrouter/openai/gpt-5-nano,buggy-java-jml-eiffel,50277,6284.62,11968,85397,10674.62,25629,14,1.75,4,8
+openrouter/openai/gpt-5-nano,maple-recursive-eiffel,2096,524.00,587,6112,1528.00,2448,4,1.00,1,4

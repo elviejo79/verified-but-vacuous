@@ -60,6 +60,17 @@ From: debian:bookworm
     # Reif / AutoProof, pinned.
     git init /opt/reif
     (cd /opt/reif && git fetch --depth 1 https://github.com/CI-CSE/reif.git "$REIF_COMMIT" && git checkout FETCH_HEAD)
+
+    # Patch: make the options -branchtests and -mcdctests of the batch command work.
+    # At the pinned commit they are looked up with `user_options.has`, which compares objects and never matches
+    # a command line argument (a STRING_32) with the literal (a STRING_8), so the options are ignored.
+    # `has_option` compares the text; upstream made the same correction for -fix
+    # ("Check autoproof -fix option using same_string", branch feat/gui-tests), but not for these two.
+    # Only the parsing of these two options changes; a run without them is not affected.
+    batch_command="$AP/Eiffel/interface/tty/ewb_boogie_verification.e"
+    sed -i -e 's|user_options.has ("-branchtests")|has_option ("-branchtests")|' -e 's|user_options.has ("-mcdctests")|has_option ("-mcdctests")|' "$batch_command"
+    test "$(grep -c -e 'has_option ("-branchtests")' -e 'has_option ("-mcdctests")' "$batch_command")" = 2
+
     (cd /opt/reif/research && bash compile_c.sh)
     (cd "$AP" && ec -batch -config autoproof.ecf -target bench -finalize -c_compile)
 

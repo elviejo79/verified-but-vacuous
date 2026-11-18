@@ -142,8 +142,9 @@ A report is correct when the bug is in a contract: the flat-short form of the bu
 A report on a bug that is in the implementation is not correct.
 If every report counted, a report would be a way out of every hard bug.
 
-Only =buggy-java-jml-eiffel= has correct versions.
-A report on a bug of =maple-recursive-eiffel= cannot be judged, and its score is 0.
+=buggy-java-jml-eiffel= has the correct version of every bug.
+=maple-recursive-eiffel= has none; ours are in =verified_but_vacuous_data/maple-recursive-eiffel-reference/=, and its README says how they were written.
+In two of them (=sum_3=) we judged that the contract is wrong, so for those two bugs a report is the correct answer.
 
 The paper has no such outcome; it is an addition of this study.
 
@@ -186,7 +187,7 @@ It has three scorers:
 - =baseline_fails= :: 1 when AutoProof rejects the buggy classes: the contracts find the bug.
 - =baseline_verifies= :: 1 when AutoProof verifies the buggy classes: the contracts are too weak for this bug.
 - =reference_verifies= :: 1 when AutoProof verifies the correct version.
-  Only =buggy-java-jml-eiffel= has correct versions.
+  For =maple-recursive-eiffel= the correct versions are ours.
 
 When =baseline_fails= and =baseline_verifies= are both 0, the classes do not compile, or AutoProof gave no result within the time limit.
 

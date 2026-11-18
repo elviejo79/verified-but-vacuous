@@ -11,7 +11,19 @@ from verified_but_vacuous_inspect.task import JML, MAPLE, STRING_OR_COMMENT, app
 
 
 def test_dataset_sizes():
-    assert len(dataset(MAPLE)) == 26
+    maple = dataset(MAPLE)
+    assert len(maple) == 26
+    # every Maple bug has our correct version, with the name of the buggy file. It differs in one line of the
+    # implementation, except the two bugs with a wrong contract (sum_3), where the postcondition differs too.
+    in_contract = []
+    for sample in maple:
+        (name, buggy), (same_name, correct) = *sample.metadata["files"].items(), *sample.metadata["reference"].items()
+        changed = [new for old, new in zip(buggy.split("\n"), correct.split("\n"), strict=True) if old != new]
+        assert name == same_name and 1 <= len(changed) <= 2, sample.id
+        if len(changed) == 2:
+            assert "correct_result: Result = a_x + a_y + a_z" in changed[1]
+            in_contract.append(sample.id)
+    assert in_contract == ["maple_recursive_sum_3_1", "maple_recursive_sum_3_2"]
     jml = {sample.id: sample for sample in dataset(JML)}
     assert len(jml) == 531
     # one bug of bubble_sort has the class with the bug and the copy of the class it uses

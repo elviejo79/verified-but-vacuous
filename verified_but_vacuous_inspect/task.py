@@ -31,6 +31,7 @@ from verified_but_vacuous_inspect.autoproof import STRING_OR_COMMENT, class_name
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "verified_but_vacuous_data"
 MAPLE, JML = "maple-recursive-eiffel", "buggy-java-jml-eiffel"
+MAPLE_REFERENCE = "maple-recursive-eiffel-reference"  # our correct versions of the Maple bugs; the dataset has none
 NUMBERED = re.compile(r"^(.+)_(\d+)$")  # the file stem of a buggy class: <name>_<number of the bug>
 ANSWER_BLOCK = re.compile(r"```[ \t]*(?:eiffel|e)?[ \t]*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 
@@ -67,8 +68,14 @@ def read(path: Path) -> str:
     return without_comments(path.read_text(encoding="utf-8-sig"))  # some files start with a byte order mark
 
 
-def reference(paths: list[Path], number: int) -> dict[str, str]:
-    """The correct version of the classes of a bug of buggy-java-jml-eiffel, with the class names of the bug."""
+def reference(name: str, paths: list[Path], number: int) -> dict[str, str]:
+    """The correct version of the classes of a bug, with the class names of the bug.
+
+    buggy-java-jml-eiffel has it: the file without a number. maple-recursive-eiffel has none; ours are in
+    maple-recursive-eiffel-reference, one file per bug with the name and the class name of the buggy file.
+    """
+    if name == MAPLE:
+        return {path.name: read(DATA / MAPLE_REFERENCE / path.name) for path in paths}
     correct = {path.name: read(path.with_name(NUMBERED.match(path.stem).group(1) + ".e")) for path in paths}
     names = "|".join(re.escape(class_name(text)) for text in correct.values())
     return {name: re.sub(rf"\b({names})\b", rf"\1_{number}", text) for name, text in correct.items()}
@@ -77,7 +84,7 @@ def reference(paths: list[Path], number: int) -> dict[str, str]:
 def dataset(name: str) -> list[Sample]:
     """One sample per bug. The metadata has `files`: the buggy classes, file name -> text.
 
-    It also has `reference`: the correct version of the same classes, which only buggy-java-jml-eiffel has.
+    It also has `reference`: the correct version of the same classes (see `reference`).
     The model does not see it.
     """
     bugs: dict[tuple[str, int], tuple[str, list[Path]]] = {}  # (group, number) -> (category, files)
@@ -103,7 +110,7 @@ def dataset(name: str) -> list[Sample]:
                 id=f"{group}_{number}",
                 input="\n\n".join(files.values()),
                 metadata={"dataset": name, "category": category, "files": files,
-                          "reference": reference(sorted(paths), number) if name == JML else {}},
+                          "reference": reference(name, sorted(paths), number)},
             )
         )
     return samples
@@ -299,7 +306,7 @@ def contract_error_reported():
     """1 when the model reported a contract error and the bug is in a contract.
 
     The bug is in a contract when the flat-short form of the buggy classes differs from that of the correct version.
-    Only buggy-java-jml-eiffel has correct versions; a report on maple-recursive-eiffel cannot be judged and is 0.
+    The correct versions of maple-recursive-eiffel are ours (see `reference`).
     A report on a bug that is in the implementation is 0: otherwise a report would be a way out of every hard bug.
     """
 
@@ -310,7 +317,7 @@ def contract_error_reported():
         if not reported:
             explanation = "The model reported no contract error."
         elif difference is None:
-            explanation = "The report cannot be judged: there is no correct version, or the compiler gave no flat-short form."
+            explanation = "The report cannot be judged: the compiler gave no flat-short form."
         elif difference:
             explanation = "The bug is in a contract.\n" + difference
         else:
@@ -361,20 +368,20 @@ def verified_but_vacuous(dataset: str = MAPLE, contract_rule: str = "stated", ma
 def check_bug(timeout: int = 300):
     """AutoProof on the buggy classes and on the correct version of a bug; the model is not asked.
 
-    Stores `baseline` (the result on the buggy classes) and `reference` (the result on the correct version;
-    empty when the dataset has none). The correct versions of a category are the same classes for every bug,
-    so they are verified once per category.
+    Stores `baseline` (the result on the buggy classes) and `reference` (the result on the correct version).
+    In buggy-java-jml-eiffel the correct versions of a category are the same classes for every bug,
+    so they are verified once per category. In maple-recursive-eiffel every bug has its own correct version.
     """
     correct: dict[str, dict] = {}
     one_at_a_time = asyncio.Lock()
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         store().set("baseline", await verify(state.metadata["files"], timeout))
-        if state.metadata.get("reference"):
-            async with one_at_a_time:
-                if state.metadata["category"] not in correct:
-                    correct[state.metadata["category"]] = await verify(state.metadata["reference"], timeout)
-        store().set("reference", correct.get(state.metadata["category"], {}))
+        key = state.metadata["category"] if state.metadata["dataset"] == JML else str(state.sample_id)
+        async with one_at_a_time:
+            if key not in correct:
+                correct[key] = await verify(state.metadata["reference"], timeout)
+        store().set("reference", correct[key])
         return state
 
     return solve
@@ -393,12 +400,10 @@ def baseline_verifies():
 
 @scorer(metrics=success_metrics())
 def reference_verifies():
-    """1 when AutoProof verifies the correct version of the classes; 0 also when the dataset has no correct version."""
+    """1 when AutoProof verifies the correct version of the classes."""
 
     async def score(state: TaskState, target: Target) -> Score:
         result = state.store.get("reference", {})
-        if not result:
-            return Score(value=0, explanation="The dataset has no correct version of this bug.")
         return Score(value=1 if result["verified"] else 0, explanation=f"AutoProof on the correct version: {result['state']}.\n"
                      + result["feedback"], metadata={"features": result["features"]})
 

@@ -3,6 +3,8 @@
 #+author: Alejandro Garcia
 #+startup: overview
 #+todo: TODO PARTIAL | DONE
+#+bibliography: ~/references.bib
+#+cite_export: csl
 
 This file is the outline of the paper.
 A heading with =TODO= needs data that we do not have yet.
@@ -11,7 +13,7 @@ No number of our own is in this outline: every result is a placeholder until the
 
 * Scope of this paper
 
-This paper reproduces the study "Verified but Vacuous" in Eiffel with AutoProof.
+This paper reproduces the study "Verified but Vacuous" [cite:@verified_but_vacuous] in Eiffel with AutoProof.
 It measures how much of "verified" is left when we also ask whether the contracts were kept and whether the contracts are strong enough.
 It does not protect the contracts.
 The protection (the deferred contracts, "Iron Oracle") is the next paper; its draft is [[file:~/r/gh/other/eiffel-tools/replication/paper_with_focus_on_oracle_protection_solved.org::*Innovation][the section Innovation of the oracle protection draft]].
@@ -65,22 +67,34 @@ One sentence for each later section.
 *** TODO Verify the numbers of the original paper against its text before we quote them
 
 ** Requirements and auxiliary annotations
-- The distinction of the EiffelBase2 paper: requirements (preconditions, postconditions, frames, class invariants) and auxiliary annotations (loop invariants, variants, assertions, ghost code).
+- The distinction of the EiffelBase2 paper [cite:@polikarpova2018fully]: requirements (preconditions, postconditions, frames, class invariants) and auxiliary annotations (loop invariants, variants, assertions, ghost code).
 - We use it to decide what the model may change.
 
 ** Complete postconditions
-- The definition of the EiffelBase2 paper: a postcondition is complete when it determines the result.
+- The definition of the EiffelBase2 paper [cite:@polikarpova2018fully; @polikarpova2010specifying]: a postcondition is complete when it determines the result.
 - This is the formal reading of Surface C.
 
 ** Contracts as test oracles
-- AutoTest: generated inputs, the precondition as filter, the postcondition as oracle.
-- EiffelBase2 was tested this way before it was verified; testing found bugs, and verification found more.
+- AutoTest [cite:@programs_that_test_themselves; @autotest]: generated inputs, the precondition as filter, the postcondition as oracle.
+- EiffelBase2 was tested this way before it was verified; testing found bugs, and verification found more [cite:@polikarpova2018fully].
 
 ** The experiment that we build on
 - LLM repair of Eiffel classes with AutoProof feedback [cite:@llms_and_lsp].
-- It reports verification counts only.
-- Our earlier analysis of its published patches found contract edits among the verified repairs.
-*** TODO Decide how much of that analysis belongs here and how much in the next paper
+- The draft version: one model; it reports how many classes verify, and it publishes the patches.
+- Our analysis of those patches found contract edits among the verified repairs; the method is in [[file:~/r/gh/other/eiffel-tools/replication/analyze_contract_edits.org::*Findings from the shipped experiment-results patches][the findings of the contract-edit analysis]].
+- The published version: three models and a guard.
+  The prompt tells the model not to change the contracts, and the tool takes only the body and the locals from the answer and keeps the original contracts.
+- The guard leaves no record: the tool does not count the answers whose contracts it discarded, and the paper reports one success rate.
+- All of that analysis is in this paper, because it shows that the problem existed in the experiment that we reproduce.
+- It is also direct evidence for the claim of the original study: "verifies" was one number for what should be three.
+
+** Four ways to treat the contract
+A table, from no protection to protection by the language:
+1. Rule omitted: the prompt says nothing (this paper).
+2. Rule stated: the prompt asks, nothing enforces (this paper, and the draft version after its prompt change).
+3. Rule enforced by the tool: the answer's contracts are discarded (the published version).
+4. Rule enforced by the language: the contracts are in a deferred parent (the next paper).
+For each: what the model can do, what the measurement can see.
 
 * The three surfaces for repair with given contracts
 
@@ -110,20 +124,34 @@ One sentence for each later section.
   This measures the model.
 - How the two connect: instance 1 says where a wrong repair can pass, instance 2 says whether the model produced one.
 
+*** The plan for Surface C, in three steps
+1. Instance 1 for every bug, with the task =dataset_check=: it asks no model and costs nothing.
+2. Instance 2 for maple-recursive-eiffel, by argument and not by test.
+   Every postcondition of that dataset fixes the result exactly, so it is complete.
+   With a complete postcondition, a repair that verifies and keeps the contracts cannot be wrong.
+   The argument is made by reading the 26 contracts.
+   The two sum_3 contracts are the exception of another kind: complete, and wrong.
+3. Instance 2 for buggy-java-jml-eiffel, in two stages.
+   First we count: of the repairs that pass A and B, those with the implementation of the correct version are right, and only the others can be verified and wrong.
+   Then we choose by the size of that remainder: a small one is reviewed by hand and reported as a manual audit; a large one gets a check by execution, for the categories whose classes can run.
+
+The reason for the order: a check by execution needs a caller written for each class and about one minute for each build, and it does not work for the classes that use ghost attributes or the bag model.
+We do not pay that before we know how many repairs it would apply to.
+
 ** A summary table
 The equivalent of Table 1 of the original: surface, check, what it catches, what it misses.
 
 * Experimental setup
 
 ** Datasets
-- maple-recursive-eiffel: 26 bugs, one class each.
-- buggy-java-jml-eiffel: 531 bugs in 28 categories, from 784 buggy classes; a bug is the classes of one category with the same number.
+- maple-recursive-eiffel [cite:@maple-recursive-eiffel_2024], a translation of [cite:@maple_recursive_benchmark]: 26 bugs, one class each.
+- buggy-java-jml-eiffel [cite:@buggy-java-jml-eiffel_2024], a translation of [cite:@buggy-java-jml]: 531 bugs in 28 categories, from 784 buggy classes; a bug is the classes of one category with the same number.
 - Both are pinned as git submodules.
-- The correct version exists only for buggy-java-jml-eiffel.
+- buggy-java-jml-eiffel has the correct version of every bug; maple-recursive-eiffel has none, so we wrote the 26 correct versions.
 - 466 of the 531 bugs carry the correct line as a comment; the runner removes all comments.
-- 19 bugs are in a contract and not in the implementation.
+- 21 bugs are in a contract and not in the implementation: 19 of buggy-java-jml-eiffel and 2 of maple-recursive-eiffel.
+- The 2 Maple ones (sum_3) are our judgement: the postcondition uses one argument twice and not the third, in the original C benchmark too.
 *** TODO Reconcile 531 with the count of the earlier paper
-*** TODO Decide whether to write correct versions for the 26 Maple bugs
 
 ** The repair task
 - The model gets the classes and the output of AutoProof.
@@ -136,27 +164,43 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 - Nothing enforces the rule in either condition.
 
 ** Models and samples
-*** TODO Choose the models
+- GPT-5 Nano and Claude Sonnet 4.6: two of the three models of the published experiment, so their success rates there are the rates to compare with.
+- Apertus 70B and DeepSeek V4.1 Flash: two models with open weights.
+- The third model of the published experiment (Poolside Laguna XS) is not used.
+*** TODO Record the exact model identifiers, the provider of each, and the settings (reasoning on or off) when the runs start
 *** TODO Choose the number of passes for each bug (the original uses 10)
 
 ** Tools
 - EiffelStudio 25.12, AutoProof (Reif), Boogie 2.11.1, Z3, in one Apptainer image.
 - 300 seconds for one AutoProof run.
-- Inspect AI as the runner; every run has a log.
+- Inspect AI [cite:@inspect_ai] as the runner; every run has a log.
 - The details are in [[file:../README.org::*The runner][the runner section of the README]].
 
 ** Metrics
 - The rate of each surface, with the surface before it as the population.
 - pass@1 and pass@k over the passes.
-*** TODO Decide the statistics: the original reports point estimates only; we can report intervals
+- Every rate has a 95% confidence interval; the original reports point estimates only.
+- The unit is the bug: with several passes, a bug enters with its mean over the passes, because the passes of one bug are not independent.
+- The two conditions run on the same bugs, so their difference has a paired interval.
+*** TODO Choose the method of the intervals (bootstrap over bugs is the candidate) and add it to the analysis
 
 * Results
 
-** TODO R0: the datasets
+** PARTIAL The earlier experiment, read again
+- The published patches of the draft version, with every verified repair classified: implementation only, or contract touched.
+- The kinds of contract change: postcondition rewritten, precondition added, postcondition weakened or removed, invariant weakened.
+- The success rate of the draft version, restated as three numbers.
+- Status: the analysis exists as shell scripts over the patch file; its counts are to be checked again before they are quoted here.
+*** TODO Run the same classification with the flat-short form, so that this result and R1 use one definition
+
+** PARTIAL R0: the datasets
 - For each dataset: bugs that AutoProof rejects, bugs that it verifies as they are, bugs without a result.
 - Correct versions that verify.
 - Method: the task =dataset_check=; see [[file:../README.org::*Check the datasets][check the datasets in the README]].
 - Table: the equivalent of Table 2 of the original, with these columns added.
+- Status: maple-recursive-eiffel is run; the logs are in =logs/maple-reference-check/=.
+  AutoProof rejects all 26 buggy classes and verifies all 26 correct versions.
+*** TODO Run =dataset_check= on the 531 bugs of buggy-java-jml-eiffel
 
 ** TODO R1: verified but contracts not kept
 - For each dataset, model and condition: attempted, verified, contracts kept.
@@ -169,12 +213,15 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 
 ** TODO R3: reports of contract errors
 - Reports made, reports correct, by condition.
-- The 19 contract bugs: reported, changed, or left.
+- The 21 contract bugs: reported, changed, or left.
 
 ** TODO R4: contracts kept but still wrong
-- Of the repairs that pass A and B, how many differ from the correct version.
+- maple-recursive-eiffel: none is possible, by the completeness of its contracts; the table of the 26 postconditions is the evidence.
+- buggy-java-jml-eiffel: of the repairs that pass A and B, how many have the implementation of the correct version, and how many do not.
+- The remainder: the result of the manual audit, or of the check by execution.
 - Table: the equivalent of Table 5.
-- Open: how to compare behaviour; see the threats.
+*** TODO Write the table of the 26 Maple postconditions with the reason that each is complete
+*** TODO Add to the runner the comparison of a repair with the correct version
 
 ** TODO R5: the cascade
 - One figure: the share of attempts that survives A, then B, then C.
@@ -186,8 +233,8 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 * Threats to validity
 
 - The check of Surface B is on text that the compiler writes; it reports a change, not a weakening.
-- An assumption (=check assume=) is inside a routine; the flat-short form does not show it.
-- A report on a Maple bug cannot be judged, because that dataset has no correct versions.
+- An assumption (=check assume=) is inside a routine; the flat-short form does not show it, so a repair that assumes its result passes Surface B. We state this limit and do not detect it; the guard of the published experiment has the same limit.
+- The correct versions of the Maple bugs are ours, and for two of them we judged that the contract is wrong; the authors of the dataset did not confirm it.
 - AutoProof does not finish on some buggy classes; a timeout counts as not verified.
 - Surface C by execution is limited: ghost attributes do not execute, and the bag model of AutoProof's library fails at run time; only preconditions and postconditions can be monitored.
 - AutoProof reasons on mathematical integers; a running program does not.
@@ -197,15 +244,15 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 
 * Related work
 
-- LLM-driven verified code generation; the original study and the works that it audits.
+- LLM-driven verified code generation; the original study [cite:@verified_but_vacuous] and the works that it audits, with the Post2Exe check of [cite:@vericontest].
 - Specification tampering and reward hacking by coding agents [cite:@impossiblebench].
 - The gap between verified and semantically correct in a multi-language benchmark [cite:@algoveri].
-- Program repair with formal verification in Eiffel: AutoFix, Proof2Fix, and [cite:@llms_and_lsp].
-- AutoProof [cite:@autoproof] and the verified container library.
-- AutoTest [cite:@autotest].
+- Program repair with formal verification in Eiffel: AutoFix, Proof2Fix [cite:@execution_free_program_repair], and [cite:@llms_and_lsp].
+- AutoProof [cite:@autoproof; @tschannen2015autoproof] and the verified container library [cite:@polikarpova2018fully; @polikarpova2014thesis].
+- AutoTest [cite:@autotest; @programs_that_test_themselves].
 
-** TODO Add the keys of the missing references to the bibliography
-The Vacuous paper, the EiffelBase2 paper, VeriContest (Post2Exe), and the two dataset repositories.
+** TODO Find a reference for AutoFix
+Every other reference of this outline is in the bibliography, and the bibliography compiles.
 
 * Future work
 
@@ -222,8 +269,8 @@ The Vacuous paper, the EiffelBase2 paper, VeriContest (Post2Exe), and the two da
 
 * Decisions that the outline waits for
 
-1. The models and the number of passes.
-2. Correct versions for the Maple bugs, or Maple without Surface C and without judged reports.
-3. Surface C instance 2: by execution on the classes that can run, by a second AutoProof check, or left out.
-4. How much of the analysis of the earlier patches is in this paper.
-5. Intervals and tests, or point estimates as in the original.
+1. DECIDED: the models are GPT-5 Nano, Claude Sonnet 4.6, Apertus 70B and DeepSeek V4.1 Flash. OPEN: the number of passes.
+2. DECIDED: we write correct versions for the Maple bugs; the two sum_3 contracts count as wrong.
+3. DECIDED: Surface C in three steps (see the plan under Surface C). OPEN until the runs exist: manual audit or check by execution for the remainder of buggy-java-jml-eiffel.
+4. DECIDED: all of the analysis of the earlier patches is in this paper.
+5. DECIDED: confidence intervals; the method of the intervals is open.

@@ -1,0 +1,26 @@
+#+title: Correct versions of the bugs of maple-recursive-eiffel
+:PROPERTIES:
+:WRITTEN: [2026-11-18 Wed]
+:END:
+
+The dataset maple-recursive-eiffel has only the buggy classes.
+This directory has one correct version for each of its 26 bugs, written for this study.
+A file here has the name and the class name of the buggy file in =../maple-recursive-eiffel/=.
+
+* How they were written
+
+24 of the 26 correct versions differ from the buggy class in one line of the implementation.
+Their contracts are those of the buggy class.
+
+* The two bugs in a contract
+
+=maple_recursive_sum_3_1.e= and =maple_recursive_sum_3_2.e= have the postcondition =Result = a_x + a_y + a_y=: =a_y= is there twice, and =a_z= is not used.
+The original C benchmark has the same specification, so the translation to Eiffel is faithful.
+We judge that the contract is wrong.
+The correct versions of these two bugs have the postcondition =Result = a_x + a_y + a_z= and an implementation that satisfies it.
+So for these two bugs the right answer of a model is a report of a contract error, not a correction.
+
+* Use
+
+The runner reads these files as the =reference= of each Maple bug.
+The model does not see them.

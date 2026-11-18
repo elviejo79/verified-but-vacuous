@@ -1,0 +1,6 @@
+[submodule "verified_but_vacuous_data/maple-recursive-eiffel"]
+	path = verified_but_vacuous_data/maple-recursive-eiffel
+	url = https://github.com/elviejo79/maple-recursive-eiffel.git
+[submodule "verified_but_vacuous_data/buggy-java-jml-eiffel"]
+	path = verified_but_vacuous_data/buggy-java-jml-eiffel
+	url = https://github.com/elviejo79/buggy-java-jml-eiffel.git

@@ -6,7 +6,9 @@ The layout is that of the AlgoVeri Inspect AI repository, with a paper added.
 
 - =paper/= :: The paper, in org-mode.
 - =images/= :: Figures, shared by the paper and the analysis.
-- =verified_but_vacuous_data/= :: The two datasets.
+- =verified_but_vacuous_data/= :: The two datasets, each a git submodule.
+  Clone with =git clone --recurse-submodules=, or run =git submodule update --init= after a plain clone.
+  Each submodule is a fork of the dataset; in it, =origin= is the fork and =upstream= is the original at =CI-CSE=.
   - =maple-recursive-eiffel/= :: 26 examples, a translation of the Maple dataset from C to Eiffel.
   - =buggy-java-jml-eiffel/= :: 513 examples, a translation of the BuggyJava+JML dataset from Java and JML to Eiffel.
 - =verified_but_vacuous_inspect/= :: The Inspect AI runner, a Python package (=task.py=).

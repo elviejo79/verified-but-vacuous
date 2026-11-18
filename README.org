@@ -1,0 +1,10 @@
+#+title: Verified but vacuous
+
+* Layout
+
+- =paper/= :: The paper, in org-mode.
+- =analysis/= :: The data analysis, in org-mode.
+  It reads the run records in =projects/*/logs/=.
+- =images/= :: Figures, shared by the paper and the analysis.
+- =projects/project_a/=, =projects/project_b/= :: The two Eiffel projects.
+  Each project has its own =runner/=, its =tasks/= (one directory for each task, with the =.e= files and the =project.ecf=), and its =logs/=.

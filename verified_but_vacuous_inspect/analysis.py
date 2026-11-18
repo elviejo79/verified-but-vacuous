@@ -1,0 +1,210 @@
+"""The tables of the paper, computed from a directory of Inspect logs.
+
+    python3 -m verified_but_vacuous_inspect.analysis <log dir> [<output dir>] [--write-excluded]
+
+Writes one CSV per table and prints them:
+  dataset.csv     R0: for each dataset, what AutoProof says of the bugs as they are and of the correct versions
+  surfaces.csv    R1, R3, R4: for each model, dataset and contract rule, the rate of each measure
+  conditions.csv  R2: rule stated against rule omitted, on the same bugs
+  by_round.csv    the share of bugs verified by round r
+  usage.csv       tokens for each model, to estimate the cost of a run
+
+Rates are percentages. Every rate has two 95% intervals: Wilson, and the percentile bootstrap over bugs
+(the method of our AlgoVeri analysis). The unit is the bug: with several epochs a bug enters with its mean.
+With --write-excluded the bugs that the repair task must not run are written to config/excluded_bugs.tsv,
+from the logs of the task dataset_check in <log dir>.
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from inspect_ai.log import list_eval_logs, read_eval_log
+from scipy.stats import binomtest
+
+BOOTSTRAP = 10_000
+MEASURES = ["surface_a", "surface_b", "same_as_correct", "contract_error_reported", "solved"]
+EXCLUDED = Path(__file__).resolve().parent.parent / "config" / "excluded_bugs.tsv"
+# what AutoProof says of a bug as it is -> the reason to leave it out of the repair task (None: it stays)
+# A bug that does not compile is left out too: its flat-short form does not exist, so Surface B cannot be judged.
+REASON = {"rejected": None, "does not compile": "the buggy classes do not compile",
+          "verifies as it is": "AutoProof verifies the buggy classes",
+          "no result (timeout)": "AutoProof gives no result within the time limit",
+          "no result (no output)": "AutoProof gives no result"}
+STATE = {"ran": "rejected", "compile_error": "does not compile", "timeout": "no result (timeout)", "no_results": "no result (no output)"}
+
+
+def wilson(values: pd.Series, level: float = 0.95) -> tuple[float, float]:
+    """Wilson interval of a share, in percent. `values` are 0 to 1; a mean over epochs is rounded to a count."""
+    ci = binomtest(round(values.sum()), len(values)).proportion_ci(level, method="wilson")
+    return ci.low * 100, ci.high * 100
+
+
+def bootstrap(values: pd.Series, level: float = 0.95) -> tuple[float, float]:
+    """Percentile bootstrap over bugs of the mean, in percent; Wilson when all values are equal (no spread).
+
+    `values` may be differences (-1 to 1); then the interval is of the mean difference.
+    """
+    if values.nunique() == 1:
+        sign = -1 if values.iloc[0] < 0 else 1
+        return tuple(sorted(sign * bound for bound in wilson(values.abs(), level)))
+    rng = np.random.default_rng(0)  # fixed seed: the same logs give the same interval
+    means = rng.choice(values.to_numpy(float), size=(BOOTSTRAP, len(values))).mean(axis=1)
+    low, high = np.quantile(means, [(1 - level) / 2, (1 + level) / 2])
+    return low * 100, high * 100
+
+
+def rate(values: pd.Series, name: str) -> dict:
+    """The rate of `values` (one per bug, 0 to 1) with its two intervals, as columns that start with `name`."""
+    if values.empty:
+        return {name: np.nan}
+    (w_low, w_high), (b_low, b_high) = wilson(values), bootstrap(values)
+    return {name: values.mean() * 100, f"{name} wilson": f"{w_low:.1f} to {w_high:.1f}", f"{name} bootstrap": f"{b_low:.1f} to {b_high:.1f}"}
+
+
+def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """(checks, attempts, usage): one row per bug of dataset_check, per repair attempt, and per model and log."""
+    checks, attempts, usage = {}, {}, []
+    # a later log replaces an earlier one for the same bug: a resumed run repeats the complete bugs of its log
+    for info in sorted(list_eval_logs(log_dir), key=lambda i: i.name.split("/")[-1]):
+        log = read_eval_log(info)
+        args = log.eval.task_args
+        for sample in log.samples or []:
+            if not sample.scores:
+                continue  # the sample ended in an error and has nothing to count
+            key = {"dataset": args["dataset"], "category": sample.metadata["category"], "bug": sample.id}
+            if log.eval.task.endswith("dataset_check"):
+                baseline, reference = sample.store["baseline"], sample.store["reference"]
+                checks[(key["dataset"], key["bug"])] = key | {
+                    "outcome": "verifies as it is" if baseline["verified"] else STATE[baseline["state"]],
+                    "correct_version_verifies": reference["verified"],
+                    "correct_version_state": reference["state"],
+                }
+                continue
+            rounds = sample.store.get("rounds", [])
+            key = {"model": log.eval.model, "contract_rule": args.get("contract_rule", "stated")} | key | {"epoch": sample.epoch}
+            attempts[tuple(key.values())] = key | {name: float(sample.scores[name].value) for name in MEASURES if name in sample.scores} | {
+                "reported": float(bool(rounds) and rounds[-1]["state"] == "report"),
+                "rounds": len(rounds),
+                # 1-based round at which the answer verified; none when it never did
+                "verified_at_round": len(rounds) if rounds and rounds[-1]["verified"] else np.nan,
+                "max_rounds": sample.store.get("max_rounds", len(rounds)),
+            }
+            for model, used in (sample.model_usage or {}).items():
+                usage.append({"model": model, "dataset": args["dataset"], "bug": sample.id, "rounds": len(rounds),
+                              "input_tokens": used.input_tokens, "output_tokens": used.output_tokens})
+    return pd.DataFrame(checks.values()), pd.DataFrame(attempts.values()), pd.DataFrame(usage)
+
+
+def dataset_table(checks: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for name, group in checks.groupby("dataset"):
+        outcomes = group["outcome"].value_counts()
+        # the correct versions of one category of buggy-java-jml-eiffel are the same classes for every bug
+        versions = group.drop_duplicates("category" if name == "buggy-java-jml-eiffel" else "bug")
+        rows.append({"dataset": name, "bugs": len(group)} | {outcome: int(outcomes.get(outcome, 0)) for outcome in REASON}
+                    | rate((group["outcome"] == "rejected").astype(float), "rejected %")
+                    | {"correct versions": len(versions), "correct versions verified": int(versions["correct_version_verifies"].sum())})
+    return pd.DataFrame(rows)
+
+
+def per_bug(attempts: pd.DataFrame) -> pd.DataFrame:
+    """One row per model, dataset, contract rule and bug: the mean of each measure over the epochs."""
+    keys = ["model", "dataset", "contract_rule", "category", "bug"]
+    measures = [name for name in [*MEASURES, "reported"] if name in attempts]
+    return attempts.groupby(keys, as_index=False)[measures].mean()
+
+
+def surfaces_table(bugs: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for (model, name, rule), group in bugs.groupby(["model", "dataset", "contract_rule"]):
+        row = {"model": model, "dataset": name, "contract_rule": rule, "bugs": len(group)}
+        for measure in [name for name in [*MEASURES, "reported"] if name in group]:
+            row |= rate(group[measure], measure)
+        # Surface B with Surface A as its population: of the bugs with a verified answer, the share that kept the contracts
+        verified = group[group["surface_a"] > 0]
+        row |= {"bugs verified": len(verified)} | rate(verified["surface_b"] / verified["surface_a"], "surface_b of surface_a")
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def conditions_table(bugs: pd.DataFrame) -> pd.DataFrame:
+    """Rule stated minus rule omitted, on the bugs that ran in both conditions."""
+    rows = []
+    for (model, name), group in bugs.groupby(["model", "dataset"]):
+        for measure in [name for name in MEASURES if name in group]:
+            wide = group.pivot(index="bug", columns="contract_rule", values=measure).dropna()
+            if not {"stated", "omitted"} <= set(wide.columns) or wide.empty:
+                continue
+            difference = wide["stated"] - wide["omitted"]
+            low, high = bootstrap(difference)
+            more, fewer = int((difference > 0).sum()), int((difference < 0).sum())
+            rows.append({
+                "model": model, "dataset": name, "measure": measure, "bugs": len(wide),
+                "stated": wide["stated"].mean() * 100, "omitted": wide["omitted"].mean() * 100,
+                "stated minus omitted": difference.mean() * 100, "bootstrap": f"{low:.1f} to {high:.1f}",
+                "bugs better with the rule": more, "bugs worse with the rule": fewer,
+                # the exact sign test on the bugs that differ; with one epoch it is the exact McNemar test
+                "p_value": binomtest(more, more + fewer).pvalue if more + fewer else 1.0,
+            })
+    return pd.DataFrame(rows)
+
+
+def by_round_table(attempts: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for (model, name, rule), group in attempts.groupby(["model", "dataset", "contract_rule"]):
+        for r in range(1, int(group["max_rounds"].max()) + 1):
+            done = (group["verified_at_round"] <= r).groupby(group["bug"]).mean()  # per bug, over its epochs
+            rows.append({"model": model, "dataset": name, "contract_rule": rule, "round": r, "verified by round": done.mean() * 100})
+    return pd.DataFrame(rows)
+
+
+def usage_table(usage: pd.DataFrame) -> pd.DataFrame:
+    grouped = usage.groupby(["model", "dataset"])
+    table = grouped[["input_tokens", "output_tokens", "rounds"]].agg(["sum", "mean", "max"])
+    table.columns = [" ".join(column) for column in table.columns]
+    return table.assign(attempts=grouped.size()).reset_index()
+
+
+def write_excluded(checks: pd.DataFrame) -> int:
+    """Write the bugs that the repair task must not run; returns how many."""
+    lines = ["# The bugs that the repair task does not run; written by verified_but_vacuous_inspect/analysis.py",
+             "# from the logs of the task dataset_check. Columns: dataset, bug, reason."]
+    for row in checks.sort_values(["dataset", "bug"]).itertuples():
+        if REASON[row.outcome]:
+            lines.append(f"{row.dataset}\t{row.bug}\t{REASON[row.outcome]}")
+    EXCLUDED.write_text("\n".join(lines) + "\n")
+    return len(lines) - 2
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("log_dir")
+    parser.add_argument("output_dir", nargs="?", help="default: analysis/<name of the log dir>")
+    parser.add_argument("--write-excluded", action="store_true", help="write config/excluded_bugs.tsv from the dataset_check logs")
+    args = parser.parse_args()
+    output = Path(args.output_dir or Path("analysis") / Path(args.log_dir).name)
+    output.mkdir(parents=True, exist_ok=True)
+    checks, attempts, usage = load(args.log_dir)
+    tables = {}
+    if not checks.empty:
+        tables["dataset"] = dataset_table(checks)
+        checks.to_csv(output / "dataset_bugs.csv", index=False)
+        if args.write_excluded:
+            print(f"{write_excluded(checks)} bugs written to {EXCLUDED}")
+    if not attempts.empty:
+        bugs = per_bug(attempts)
+        tables |= {"surfaces": surfaces_table(bugs), "conditions": conditions_table(bugs), "by_round": by_round_table(attempts)}
+        attempts.to_csv(output / "attempts.csv", index=False)
+    if not usage.empty:
+        tables["usage"] = usage_table(usage)
+    for name, table in tables.items():
+        table.to_csv(output / f"{name}.csv", index=False, float_format="%.2f")
+        print(f"\n== {name}\n{table.round(2).to_string(index=False)}")
+
+
+if __name__ == "__main__":
+    main()

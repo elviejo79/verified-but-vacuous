@@ -1,2 +1,6 @@
 inspect-ai
 pytest
+pandas
+numpy
+scipy
+openai

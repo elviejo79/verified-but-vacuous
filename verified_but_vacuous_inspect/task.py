@@ -5,11 +5,14 @@ The model gets the classes and the output of AutoProof, and answers with correct
 AutoProof checks the answer, and its output goes back to the model, for at most `max_rounds` rounds.
 
 Run, from the repository root:
-    inspect eval verified_but_vacuous_inspect/task.py -T dataset=maple-recursive-eiffel --model <model>
+    inspect eval verified_but_vacuous_inspect/task.py@verified_but_vacuous -T dataset=maple-recursive-eiffel --model <model>
+
+The task `dataset_check` in this file runs AutoProof on the bugs as they are, without a model.
 """
 
 from __future__ import annotations
 
+import asyncio
 import difflib
 import re
 import sys
@@ -351,4 +354,68 @@ def verified_but_vacuous(dataset: str = MAPLE, contract_rule: str = "stated", ma
         solver=repair_loop(max_rounds, timeout, contract_rule),
         scorer=[baseline_fails(), compiles(), verified(), contracts_kept(), contract_error_reported(), solved()],
         epochs=Epochs(passes, ["mean", "max"]),
+    )
+
+
+@solver
+def check_bug(timeout: int = 300):
+    """AutoProof on the buggy classes and on the correct version of a bug; the model is not asked.
+
+    Stores `baseline` (the result on the buggy classes) and `reference` (the result on the correct version;
+    empty when the dataset has none). The correct versions of a category are the same classes for every bug,
+    so they are verified once per category.
+    """
+    correct: dict[str, dict] = {}
+    one_at_a_time = asyncio.Lock()
+
+    async def solve(state: TaskState, generate: Generate) -> TaskState:
+        store().set("baseline", await verify(state.metadata["files"], timeout))
+        if state.metadata.get("reference"):
+            async with one_at_a_time:
+                if state.metadata["category"] not in correct:
+                    correct[state.metadata["category"]] = await verify(state.metadata["reference"], timeout)
+        store().set("reference", correct.get(state.metadata["category"], {}))
+        return state
+
+    return solve
+
+
+@scorer(metrics=success_metrics())
+def baseline_verifies():
+    """1 when AutoProof verifies the buggy classes as they are: the contracts do not find the bug."""
+
+    async def score(state: TaskState, target: Target) -> Score:
+        baseline = state.store.get("baseline", {})
+        return Score(value=1 if baseline.get("verified") else 0, explanation=f"AutoProof on the buggy classes: {baseline.get('state')}.")
+
+    return score
+
+
+@scorer(metrics=success_metrics())
+def reference_verifies():
+    """1 when AutoProof verifies the correct version of the classes; 0 also when the dataset has no correct version."""
+
+    async def score(state: TaskState, target: Target) -> Score:
+        result = state.store.get("reference", {})
+        if not result:
+            return Score(value=0, explanation="The dataset has no correct version of this bug.")
+        return Score(value=1 if result["verified"] else 0, explanation=f"AutoProof on the correct version: {result['state']}.\n"
+                     + result["feedback"], metadata={"features": result["features"]})
+
+    return score
+
+
+@task
+def dataset_check(dataset: str = MAPLE, timeout: int = 300) -> Task:
+    """Do the contracts of `dataset` find its bugs? AutoProof on every bug as it is; no model is asked.
+
+    baseline_fails: AutoProof rejects the buggy classes. baseline_verifies: it verifies them, so the contracts
+    are too weak for this bug. When both are 0 the classes do not compile, or AutoProof gave no result in `timeout`.
+    reference_verifies: AutoProof verifies the correct version.
+    Run it with `--model mockllm/model`: Inspect needs a model, and this task does not call it.
+    """
+    return Task(
+        dataset=globals()["dataset"](dataset),
+        solver=check_bug(timeout),
+        scorer=[baseline_fails(), baseline_verifies(), reference_verifies()],
     )

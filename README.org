@@ -171,3 +171,32 @@ For example, every bug of one dataset with a real model:
 #+begin_src sh
 scripts/inspect_run.sh --model openrouter/anthropic/claude-haiku-5.5 --datasets maple-recursive-eiffel --tasks all
 #+end_src
+
+** Check the datasets
+
+The file of the runner has a second task, =dataset_check=.
+It asks no model: for every bug it runs AutoProof on the buggy classes as they are, and on their correct version.
+
+#+begin_src sh
+scripts/inspect_run.sh --check-dataset --tasks all
+#+end_src
+
+It has three scorers:
+
+- =baseline_fails= :: 1 when AutoProof rejects the buggy classes: the contracts find the bug.
+- =baseline_verifies= :: 1 when AutoProof verifies the buggy classes: the contracts are too weak for this bug.
+- =reference_verifies= :: 1 when AutoProof verifies the correct version.
+  Only =buggy-java-jml-eiffel= has correct versions.
+
+When =baseline_fails= and =baseline_verifies= are both 0, the classes do not compile, or AutoProof gave no result within the time limit.
+
+** Resume an interrupted run
+
+#+begin_src sh
+inspect eval-retry logs/<name>/<log>.eval --checkpoint=turn:1
+#+end_src
+
+The bugs that were complete are not run again.
+The option =--checkpoint=turn:1= is for the task =verified_but_vacuous=: with it, a bug that was interrupted continues at its round, and the answers that the model already gave are not asked again.
+The script starts every run with the same option; a resume without it starts each interrupted bug again.
+=dataset_check= has no rounds, so for it the option changes nothing.

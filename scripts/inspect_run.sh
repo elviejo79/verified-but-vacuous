@@ -13,6 +13,7 @@ passes=1
 concurrency=3
 name=
 extra_tags=
+check_dataset=no
 image="$PWD/apptainer_imgs/eiffel.sif"
 
 usage() {
@@ -34,18 +35,22 @@ Usage: scripts/inspect_run.sh [options]
   --name NAME          folder under logs/ (default: <small|full>-<model>)
   --extra-tags LIST    more tags for the run, comma separated (default: none)
   --image FILE         the Eiffel image (default: apptainer_imgs/eiffel.sif)
+  --check-dataset      do not ask a model: run AutoProof on the bugs as they are and on their correct versions,
+                       to see which bugs the contracts find (the task dataset_check).
+                       --model, --contract-rules, --rounds and --passes are not used.
   --help               show this text
 
 Every run is tagged with its dataset, its contract rule, its model and "small" or "full".
 Each round is checkpointed, a request is given up after 15 minutes, and the machine is kept awake.
 To resume an interrupted dataset:  inspect eval-retry <log> --checkpoint=turn:1  (the same option is required).
+The bugs that were complete are not run again; with the option, a bug that was interrupted continues at its round.
 A real model needs the API key of its provider in the environment (OPENROUTER_API_KEY, PUBLICAI_API_KEY, GOOGLE_API_KEY).
 EOF
 }
 
 # getopt accepts "--option value" and "--option=value", and rejects unknown options
 parsed="$(getopt --name inspect_run.sh --options "" \
-    --longoptions model:,datasets:,contract-rules:,tasks:,rounds:,passes:,concurrency:,name:,extra-tags:,image:,help -- "$@")"
+    --longoptions model:,datasets:,contract-rules:,tasks:,rounds:,passes:,concurrency:,name:,extra-tags:,image:,check-dataset,help -- "$@")"
 eval set -- "$parsed"
 while true; do
     case "$1" in
@@ -59,6 +64,7 @@ while true; do
         --name) name="$2"; shift 2 ;;
         --extra-tags) extra_tags="$2"; shift 2 ;;
         --image) image="$2"; shift 2 ;;
+        --check-dataset) check_dataset=yes; shift ;;
         --help) usage; exit 0 ;;
         --) shift; break ;;
     esac
@@ -68,8 +74,10 @@ if [ "$#" -gt 0 ]; then
     exit 2
 fi
 
+if [ "$check_dataset" = yes ]; then model=mockllm/model; contract_rules=none; fi  # Inspect needs a model; the check does not call it
 model_name="$(basename "$model")"
 if [ "$model" = mockllm/model ]; then model_name=mockllm; fi
+if [ "$check_dataset" = yes ]; then model_name=dataset-check; fi
 if [ "$tasks" = all ]; then size=full; selection=(); else size=small; selection=(--sample-id "$tasks"); fi
 name="${name:-$size-$model_name}"
 
@@ -83,11 +91,19 @@ export PUBLICAI_BASE_URL="${PUBLICAI_BASE_URL:-https://api.publicai.co/v1}"
 mkdir --parents "logs/$name"
 
 for dataset in ${datasets//,/ }; do for contract_rule in ${contract_rules//,/ }; do
+    if [ "$check_dataset" = yes ]; then
+        task=(verified_but_vacuous_inspect/task.py@dataset_check -T dataset="$dataset")
+        tags="$dataset,$model_name,$size"
+    else
+        task=(verified_but_vacuous_inspect/task.py@verified_but_vacuous -T dataset="$dataset"
+              -T contract_rule="$contract_rule" -T max_rounds="$rounds" -T passes="$passes")
+        tags="$dataset,rule-$contract_rule,$model_name,$size"
+    fi
     systemd-inhibit --what=sleep:idle:handle-lid-switch --who=verified-but-vacuous --why="Run $name" \
-        inspect eval verified_but_vacuous_inspect/task.py -T dataset="$dataset" -T contract_rule="$contract_rule" -T max_rounds="$rounds" -T passes="$passes" \
+        inspect eval "${task[@]}" \
         --model "$model" \
         --max-connections "$concurrency" --max-samples "$concurrency" \
-        --tags "$dataset,rule-$contract_rule,$model_name,$size${extra_tags:+,$extra_tags}" \
+        --tags "$tags${extra_tags:+,$extra_tags}" \
         --checkpoint=turn:1 --attempt-timeout 900 --no-fail-on-error \
         "${selection[@]}" \
         --log-dir "$PWD/logs/$name"

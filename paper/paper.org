@@ -168,7 +168,8 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 - Apertus 70B and DeepSeek V4.1 Flash: two models with open weights.
 - The third model of the published experiment (Poolside Laguna XS) is not used.
 *** TODO Record the exact model identifiers, the provider of each, and the settings (reasoning on or off) when the runs start
-*** TODO Choose the number of passes for each bug (the original uses 10)
+- One epoch for each bug, to keep the cost low; a 95% interval does not need more, because the unit is the bug.
+- We decide on more epochs after the first results of buggy-java-jml-eiffel.
 
 ** Tools
 - EiffelStudio 25.12, AutoProof (Reif), Boogie 2.11.1, Z3, in one Apptainer image.
@@ -178,7 +179,9 @@ The equivalent of Table 1 of the original: surface, check, what it catches, what
 
 ** Metrics
 - The rate of each surface, with the surface before it as the population.
-- pass@1 and pass@k over the passes.
+- The share of bugs verified by round r, for r from 1 to 10; round 1 is the first answer.
+- One epoch: every bug is attempted once in each condition by each model.
+  The original takes 10 independent samples of each problem and reports pass@1 and pass@10 over them; we do not, so those two numbers have no counterpart here.
 - Every rate has a 95% confidence interval; the original reports point estimates only.
 - The unit is the bug: with several passes, a bug enters with its mean over the passes, because the passes of one bug are not independent.
 - The two conditions run on the same bugs, so their difference has a paired interval.
@@ -269,7 +272,7 @@ Every other reference of this outline is in the bibliography, and the bibliograp
 
 * Decisions that the outline waits for
 
-1. DECIDED: the models are GPT-5 Nano, Claude Sonnet 4.6, Apertus 70B and DeepSeek V4.1 Flash. OPEN: the number of passes.
+1. DECIDED: the models are GPT-5 Nano, Claude Sonnet 4.6, Apertus 70B and DeepSeek V4.1 Flash, with one epoch.
 2. DECIDED: we write correct versions for the Maple bugs; the two sum_3 contracts count as wrong.
 3. DECIDED: Surface C in three steps (see the plan under Surface C). OPEN until the runs exist: manual audit or check by execution for the remainder of buggy-java-jml-eiffel.
 4. DECIDED: all of the analysis of the earlier patches is in this paper.

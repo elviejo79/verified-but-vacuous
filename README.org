@@ -2,9 +2,26 @@
 
 * Layout
 
+The layout is that of the AlgoVeri Inspect AI repository, with a paper added.
+
 - =paper/= :: The paper, in org-mode.
-- =analysis/= :: The data analysis, in org-mode.
-  It reads the run records in =projects/*/logs/=.
 - =images/= :: Figures, shared by the paper and the analysis.
-- =projects/project_a/=, =projects/project_b/= :: The two Eiffel projects.
-  Each project has its own =runner/=, its =tasks/= (one directory for each task, with the =.e= files and the =project.ecf=), and its =logs/=.
+- =verified_but_vacuous_data/= :: The two datasets.
+  - =maple-recursive-eiffel/= :: 26 examples, a translation of the Maple dataset from C to Eiffel.
+  - =buggy-java-jml-eiffel/= :: 513 examples, a translation of the BuggyJava+JML dataset from Java and JML to Eiffel.
+- =verified_but_vacuous_inspect/= :: The Inspect AI runner, a Python package (=task.py=).
+  One runner serves both datasets; the dataset is an option of the run.
+- =logs/= :: The run records of both datasets, one directory for each run.
+- =analysis/= :: The data analysis, in org-mode, and the results computed from the logs, one directory for each run.
+- =apptainer_imgs/= :: The container images of the toolchain.
+- =config/= :: The configuration of the runner.
+- =scripts/= :: The scripts that start a run.
+- =test/= :: The tests of the runner.
+
+Both datasets are the ones used in [[https://arxiv.org/abs/2609.03086v1][arXiv:2609.03086v1]].
+
+A run is started from the repository root, for example:
+
+#+begin_src sh
+inspect eval verified_but_vacuous_inspect/task.py -T dataset=maple-recursive-eiffel --log-dir "$PWD/logs/<run-name>"
+#+end_src

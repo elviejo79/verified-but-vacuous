@@ -102,3 +102,19 @@ python3 -m pytest test
 #+end_src
 
 The last test runs AutoProof, so it needs =apptainer_imgs/eiffel.sif=.
+
+** Start a run
+
+#+begin_src sh
+scripts/inspect_run.sh
+#+end_src
+
+The script runs each dataset in turn and writes the logs to =logs/<name>/=.
+Without settings it runs six bugs, three of each dataset, with the mock model of Inspect (=mockllm/model=).
+The mock model needs no key and costs nothing, but its answers have no code, so no bug is corrected: the run only shows that the runner and AutoProof work.
+The settings are command line options with default values; =scripts/inspect_run.sh --help= lists them.
+For example, every bug of one dataset with a real model:
+
+#+begin_src sh
+scripts/inspect_run.sh --model openrouter/anthropic/claude-haiku-5.5 --datasets maple-recursive-eiffel --tasks all
+#+end_src

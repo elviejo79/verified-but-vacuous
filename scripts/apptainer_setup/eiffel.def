@@ -108,4 +108,43 @@ EOF
     grep -q '^			x := (- [0-9]*)$' failed_tests.e
     grep -q '^			x := [0-9]*$' failed_tests.e
     echo "Test generation smoke test passed."
+
+    # Third test: arrays in the generated tests. The generator once made every array empty.
+    # The tests must fill the array with the items of the counterexample, at most 8 of them,
+    # and one test must take the branch where the first item is the larger one.
+    cat > array_branch.e <<'EOF'
+class
+	ARRAY_BRANCH
+
+feature -- Basic operations
+
+	larger_of_first_two (a: SIMPLE_ARRAY [INTEGER]): INTEGER
+			-- The larger of the first two items of `a'.
+		require
+			two_items: a.count >= 2
+		do
+			if a [1] > a [2] then
+				Result := a [1]
+			else
+				Result := a [2]
+			end
+		ensure
+			at_least_first: Result >= a [1]
+			at_least_second: Result >= a [2]
+		end
+
+end
+EOF
+    # a clean project: with the compiled project of the test above, the generation wrote no test
+    rm -rf EIFGENs failed_tests.e smoke_branches.e
+    timeout 600 autoproof -batch -config smoke.ecf -autoproof -bulk -branchtests ARRAY_BRANCH < /dev/null > out.txt 2>&1 || true
+    grep -q 'Test generation finished' out.txt || { tail -n 40 out.txt; echo "The generation of tests with arrays did not finish."; exit 1; }
+    cat failed_tests.e
+    grep -q 'a\.force (.*, 1)$' failed_tests.e
+    grep -q 'a\.force (.*, 2)$' failed_tests.e
+    ! grep -q 'a\.force (.*, 9)$' failed_tests.e
+    # lines "index value" for the first two items; a negative value is written "(- 5)" in the test
+    sed -n 's/.*a\.force ((\{0,1\}\(-\{0,1\}\) \{0,1\}\([0-9]*\))\{0,1\}, \([12]\))$/\3 \1\2/p' failed_tests.e |
+        awk '$1 == 1 {first = $2} $1 == 2 && first > $2 {found = 1} END {exit !found}'
+    echo "Test generation with arrays smoke test passed."
     rm -rf "$work"

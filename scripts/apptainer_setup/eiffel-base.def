@@ -12,6 +12,9 @@ From: debian:bookworm
 # Exit code is 0 even when verification fails: parse "Successfully verified" / "Verification failed" / "AutoProof error".
 # If Boogie cannot start, there are no per-feature result blocks at all and the exit code is still 0: treat that as a failure.
 
+%files
+    ../scripts/apptainer_setup/branchtests-arrays.patch /opt/branchtests-arrays.patch
+
 %environment
     export ISE_EIFFEL=/opt/Eiffel_25.12
     export ISE_PLATFORM=linux-x86-64
@@ -95,6 +98,18 @@ From: debian:bookworm
         -e 's|if alias_groups\.has (object_value) and not alias_groups \[object_value\] \[1\]\.same_string (object_name) then|if object_value /= Void and then alias_groups.has (object_value) and then not alias_groups [object_value] [1].same_string (object_name) then|' \
         "$tasks/e2b_generate_test_script.e"
     test "$(grep -c -e 'if type.starts_with ("INTEGER") or type.starts_with ("NATURAL")' -e 'if object_value /= Void and then alias_groups.has (object_value)' "$tasks/e2b_generate_test_script.e")" = 2
+
+    # 6. Arrays. The generator made every array empty and failed on some counterexamples; the patch file has the changes:
+    #    - an id of the counterexample that has a value of another kind (the id "false") no longer stops the run;
+    #    - the sequence of an array is found through the record of the object (name, object id, field id, sequence id),
+    #      so the tests fill the array with the length and the items of the counterexample;
+    #    - with -branchtests, an axiom limits every sequence to 8 items: the solver chose arrays of 23541 items.
+    #      A branch that needs a longer array gets no test. The axiom is added only when the program has the
+    #      theory of sequences; without it Boogie rejects the file and no test is written;
+    #    - the option -unrolldepth is read by its text, as -branchtests is (it was ignored). With -autounroll and a
+    #      small depth, the tests of a routine with loops get inputs that reach the branches inside the loops.
+    patch --directory=/opt/reif --strip=1 --fuzz=0 < /opt/branchtests-arrays.patch
+    rm /opt/branchtests-arrays.patch
 
     (cd /opt/reif/research && bash compile_c.sh)
     (cd "$AP" && ec -batch -config autoproof.ecf -target bench -finalize -c_compile)

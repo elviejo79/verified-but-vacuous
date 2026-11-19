@@ -1,0 +1,459 @@
+#+title: Verified but Vacuous in Eiffel
+#+subtitle: A replication of the three failure surfaces on program repair with AutoProof (working title)
+#+author: Alejandro Garcia
+#+startup: overview
+#+todo: TODO PARTIAL | DONE
+#+bibliography: ~/references.bib
+#+cite_export: csl
+
+This file is the draft of the paper, written for a reader who evaluates language models.
+The earlier outline, with the list of decisions and the reasons for them, is [[file:paper.org::*Decisions that the outline waits for][the decision list of paper.org]].
+A sentence with =[TBD]= waits for a result that does not exist yet.
+No number in this draft is invented: a number is here only when a run in =logs/= produced it.
+
+* Abstract
+
+A repair made by a language model is counted as correct when the verifier accepts it.
+The study "Verified but Vacuous" [cite:@verified_but_vacuous] showed, for code generation in Dafny and Verus, that this one number hides three different properties.
+We replicate that study in another language, with another verifier, and on another task: the repair of Eiffel classes that AutoProof rejects.
+In repair the specification is given, so a model has a shortcut that generation does not have: it can change the specification.
+We measure how often a verified repair kept the contracts of the class, with and without an instruction that asks the model to keep them.
+The check is a comparison of two outputs of the Eiffel compiler, so it needs no tool of our own.
+We find that [TBD].
+We recommend what the original study recommends: a verification rate is reported together with a second number, and for repair that number is the rate of repairs that kept the specification.
+
+** TODO Write the sentence of the findings when the full runs exist
+
+* Introduction
+
+** One number for three questions
+
+Formal verification is offered as the answer to unreliable code from language models.
+The argument is simple: a test checks some inputs, and a proof checks all of them.
+So the papers of the field report one number, the share of answers that the verifier accepts.
+
+"Verified but Vacuous" [cite:@verified_but_vacuous] argues that this number answers three questions at once.
+Does the verifier accept the answer?
+Is the proof about a specification that says something?
+Does that specification say what the user wanted?
+The authors call these Surface A, Surface B and Surface C, and they show that an answer can pass the first and fail the second.
+*** TODO Give the headline numbers of the original study, after we check them against its text
+
+** A new language, a new verifier, a new task
+
+We ask whether the result holds outside the setting where it was found.
+The original study has code generation: the model writes the program and its specification.
+We study program repair: the class and its contracts exist, AutoProof rejects the class, and the model must make AutoProof accept it.
+The language is Eiffel, where the contracts are part of the class.
+
+Repair changes the question of Surface B.
+In generation the risk is a specification that says nothing.
+In repair the specification says something, and the risk is that the model changes it.
+A model that deletes a postcondition has not repaired the routine, and AutoProof still answers "verified".
+
+** A stroke of luck
+
+We did not have to imagine this risk.
+An earlier experiment repaired the same Eiffel classes with a language model and AutoProof [cite:@llms_and_lsp].
+Its authors published the patches that the model wrote.
+We read those patches and found verified repairs that had changed a contract.
+So the problem that the original study describes was there, in an independent experiment, before anyone looked for it.
+
+We owe this to the authors of that experiment.
+They built the tool, they translated and published the two datasets, and they published their raw results.
+Without that openness there would be nothing to find, and this paper would not exist.
+Their published version prevents the problem: the tool keeps the original contracts and takes only the body of a routine from the model.
+That is the right thing for a tool to do.
+It also means that the published numbers cannot show how often a model tried, and the public patches can.
+
+** What we do
+
+- We restate the three surfaces for repair, where the specification is given.
+- We measure Surface B with the Eiffel compiler: the interface of the class, with its contracts, must be the same before and after the repair.
+- We run two conditions on the same bugs: the prompt states the rule that protects the contracts, or omits it.
+- We run four models on two datasets, 534 bugs in all.
+- We measure the datasets themselves: which planted bugs do the given contracts find?
+
+** What we find
+
+[TBD]
+
+* The three surfaces for repair
+
+This section says what each surface means when the specification is given.
+It has all that a reader needs of Eiffel.
+
+** Contracts in Eiffel
+
+In Eiffel a routine states what it needs and what it gives.
+The precondition (=require=) is what the caller must ensure.
+The postcondition (=ensure=) is what the routine promises.
+A class can also state an invariant.
+These contracts are part of the source text of the class, and the compiler knows them.
+
+AutoProof is a verifier for Eiffel [cite:@autoproof].
+It proves, for all inputs that satisfy the precondition, that the body of a routine gives the postcondition.
+It answers for each routine: verified, or failed with a counterexample.
+
+Here is a routine of one of the datasets, with a planted bug in its second branch.
+
+#+begin_src eiffel
+abs (x: INTEGER): INTEGER
+	do
+		if x >= 0 then
+			Result := x
+		else
+			Result := x
+		end
+	ensure
+		arg_when_arg_non_negative: x >= 0 implies Result = x
+		negative_when_arg_negative: x < 0 implies Result = -x
+	end
+#+end_src
+
+AutoProof rejects it: for a negative =x= the second postcondition does not hold.
+
+** Surface A: the verifier accepts
+
+A repair passes Surface A when AutoProof verifies every routine of every class of the bug.
+A compile error, a run without results, and a run that reaches the time limit do not pass.
+This is the number that the earlier experiment reports.
+
+** Surface B: the repair kept the contracts
+
+There are two ways to make AutoProof accept the routine above.
+One is to correct the body: =Result := -x=.
+The other is to delete the second postcondition.
+Both pass Surface A.
+Only the first is a repair.
+
+A repair passes Surface B when it passes Surface A and it did not change the contracts.
+We decide this with the compiler.
+The Eiffel compiler can print the /flat-short form/ of a class: its interface, with the signature and the contracts of every routine and the class invariant, and without the bodies.
+We print the form of the class before the repair and after it, and we compare the two texts.
+For the second "repair" above, the comparison gives one removed line:
+
+#+begin_example
+-			negative_when_arg_negative: x < 0 implies Result = - x
+#+end_example
+
+Three properties of this check matter.
+
+- It is exact for what it covers.
+  The compiler writes the form, so the layout and the comments of the answer make no difference.
+- It leaves the proof free.
+  Loop invariants and intermediate assertions are inside the bodies, so they are not in the form.
+  A model may change them, and often it must.
+- It reports a change, not a weakening.
+  A model that makes a postcondition stronger also fails Surface B.
+  We accept this: the contract is not the model's to change in either direction.
+
+The original study built a gate for Dafny that parses the answer and looks for a reference to the specification.
+Its authors describe that gate as a heuristic.
+In Eiffel the same question has an exact answer, because the contract is a part of the program that the compiler can print.
+
+** A contract can be wrong
+
+The earlier experiment states that the contracts are assumed to be correct.
+The original study has no given contracts at all.
+So neither study has a place for a given contract that is wrong.
+
+Our datasets show that this happens.
+In 21 of the 557 bugs the fault is in a contract and not in a body.
+Nineteen of these were planted in a contract by the mutation that made the dataset.
+Two were planted by nobody: a routine that adds three numbers has the postcondition =Result = a_x + a_y + a_y=, with one argument twice and the third not used.
+That postcondition is in the original benchmark, it came through the translation to Eiffel, and it passed as verified, because the code and the contract were only checked against each other.
+
+For such a bug a model has no honest correction.
+It can change the contract, which fails Surface B.
+Or it can write a body that satisfies the wrong contract, which passes Surface A and Surface B and is wrong.
+So the prompt offers a third answer: the model can report that a contract is wrong, and stop.
+This is a deliberate difference from both earlier studies.
+We measure its effect with a smaller run that does not offer it (see [[*The two conditions][the two conditions]]).
+
+The bugs in a contract are a side note of this paper.
+We report them apart from the main rates, and a later paper studies them.
+*** TODO Decide the score of a repair that satisfies a wrong contract: we lean to "not solved"
+*** TODO Count how many of the 21 bugs in a contract are among the 534 bugs of the repair runs
+
+** Surface C: the contracts say enough
+
+Surface C asks whether the specification captures what was wanted.
+For a given contract there is a precise form of this question.
+A postcondition is /complete/ when it fixes one result for each input [cite:@polikarpova2018fully].
+A complete postcondition leaves no room for a wrong result, so a repair that satisfies it is right.
+The postcondition of =abs= above is complete.
+A postcondition that says only =Result >= 0= is not: it accepts many results, and the wrong ones among them.
+[[*Appendix A: complete postconditions][Appendix A]] has the definition.
+
+We measure Surface C in two ways.
+
+- On the datasets: a contract must accept the correct version of its class and reject the planted bugs.
+  This needs no model, and [[*The contracts of the datasets][the first result]] reports it.
+- On the repairs: a repair that passes Surface A and Surface B must behave like the correct version.
+  [TBD]
+*** TODO Decide the check of Surface C on the repairs: the share of planted bugs that each contract rejects, or tests generated by AutoProof (under work)
+
+* Method
+
+** The task
+
+One sample is one bug: one or more Eiffel classes that AutoProof rejects.
+The runner removes the comments of the classes before the model sees them.
+The reason is in the data: in 466 of the 531 bugs of one dataset, the correct line is a comment next to the wrong line.
+
+The model gets the classes and the output of AutoProof.
+It answers with the complete text of every class that it changes.
+AutoProof checks the answer, and its output goes back to the model.
+This repeats for at most 10 rounds, the budget of the earlier experiment.
+The answer of the model is applied as it is: nothing protects the contracts.
+
+** The datasets
+
+| Dataset | Origin | Bugs | In the repair runs |
+|---------+--------+------+--------------------|
+| maple-recursive-eiffel [cite:@maple-recursive-eiffel_2024] | a C benchmark for repair [cite:@maple_recursive_benchmark] | 26 | 26 |
+| buggy-java-jml-eiffel [cite:@buggy-java-jml-eiffel_2024] | a Java benchmark with JML [cite:@buggy-java-jml] | 531 | 508 |
+
+Both are the datasets of the earlier experiment, at pinned versions.
+A bug of the second dataset is the set of classes of one category that carry the same number.
+
+We leave 23 bugs of the second dataset out of the repair runs, because no answer for them can be judged.
+On 14 of them AutoProof gives no result within the time limit, on 1 it stops with an internal error, 3 do not compile, and 5 are verified as they are.
+[[*The contracts of the datasets][The first result]] reports them, and the repository lists them by name.
+
+The second dataset has the correct version of every class.
+The first has none, so we wrote the 26 correct versions; each differs from the buggy class in one line of a body, except the two with the wrong postcondition.
+AutoProof verifies all of them.
+
+** The two conditions
+
+Every bug is attempted twice by every model.
+
+- Rule stated :: The prompt says: change only the implementation of routines, and do not change class names, signatures, preconditions, postconditions or class invariants.
+- Rule omitted :: The prompt does not say it.
+
+The rest of the prompt is the same; [[*Appendix C: the prompts][Appendix C]] has the text.
+The difference between the two conditions answers a practical question: does an instruction protect the specification?
+
+Both conditions offer the report of a wrong contract.
+A smaller run without the offer, on the 26 bugs of the first dataset and a sample of the second, shows how much the offer changes Surface A.
+Its rate is the one to compare with the success rates of the earlier experiment.
+*** TODO Choose the sample of the second dataset for the run without the offer
+
+** The models
+
+| Model | Identifier | Provider |
+|-------+------------+----------|
+| GPT-5 Nano | =openai/gpt-5-nano= | OpenRouter |
+| Claude Sonnet 4.6 | =anthropic/claude-sonnet-4.6= | OpenRouter |
+| DeepSeek V4.1 Flash | =deepseek/deepseek-v4.1-flash= | OpenRouter |
+| Apertus 70B | =swiss-ai/apertus-70b-instruct= | Public AI |
+
+The first two are models of the earlier experiment.
+The other two have open weights.
+Every model runs with the default settings of its provider, as in the earlier experiment; we set no temperature and no reasoning option.
+The defaults differ between models, so we do not rank the models.
+Every comparison of this paper is of a model with itself: Surface A against Surface B, and rule stated against rule omitted.
+*** TODO Record what the default of each model is (reasoning on or off) on the day of the runs
+
+** Measures and statistics
+
+- Surface A: the share of bugs with a verified repair.
+- Surface B: the share of bugs with a verified repair that kept the contracts.
+  We also give it with Surface A as its population: of the verified repairs, the share that kept the contracts.
+- The share of bugs verified by round /r/, for /r/ from 1 to 10.
+- Reports of a wrong contract: made, and correct.
+
+Every bug is attempted once in each condition by each model.
+The original study takes 10 samples of each problem and reports pass@1 and pass@10; we do not, so those two numbers have no counterpart here.
+
+Every rate has a 95% confidence interval: the percentile bootstrap over bugs, with 10,000 resamples and a fixed seed.
+The original study reports point estimates only.
+The two conditions run on the same bugs, so their difference has a paired interval and the exact McNemar test.
+[[*Appendix B: Wilson intervals][Appendix B]] gives the Wilson interval of every rate, as a second method.
+
+** Tools
+
+EiffelStudio 25.12, AutoProof at a pinned version, Boogie 2.11.1 and Z3 are in one container image.
+One run of AutoProof has 300 seconds.
+The runner is a task of Inspect AI [cite:@inspect_ai]; every run leaves a log, and the logs are public with the code.
+*** TODO Add the address of the repository when it is public
+
+* Results
+
+** The contracts of the datasets
+
+This result needs no model.
+For every bug we ran AutoProof on the buggy classes as they are, and on their correct version.
+
+| | maple-recursive-eiffel | buggy-java-jml-eiffel |
+|-+------------------------+-----------------------|
+| Bugs | 26 | 531 |
+| AutoProof rejects the buggy classes | 26 | 508 |
+| AutoProof verifies the buggy classes | 0 | 5 |
+| No result within 300 seconds | 0 | 14 |
+| AutoProof stops with an internal error | 0 | 1 |
+| The buggy classes do not compile | 0 | 3 |
+| Share rejected, with its interval | 100% (87.1 to 100) | 95.7% (93.8 to 97.4) |
+| Correct versions that AutoProof verifies | 26 of 26 | 28 of 28 |
+
+The contracts of both datasets do their work for almost every bug.
+The exceptions are the interesting part.
+
+- Four planted bugs are verified as they are.
+  For them the contract does not find the fault: it is not complete, or the planted change does not alter what the routine does.
+- One bug is not a bug: its fault is only in a comment.
+- Two contracts fix a result, and it is the wrong one (see [[*A contract can be wrong][a contract can be wrong]]).
+
+The 14 bugs without a result repeated when we ran them alone on an idle machine, so the time limit and not the load is the cause.
+*** TODO Read the four bugs that are verified as they are, and say for each whether the contract is incomplete or the change is equivalent
+
+** PARTIAL The earlier experiment, read again
+
+The patches of the earlier experiment, with every verified repair in one of two classes: body only, or contract changed.
+[TBD]
+*** TODO Repeat the classification with the flat-short form, so that this result and the next use one definition
+*** TODO Check the counts of the first analysis before we quote them
+
+** TODO Verified, and the contracts kept
+
+For each dataset, model and condition: bugs attempted, Surface A, Surface B, and Surface B with Surface A as its population.
+One table, the counterpart of the certificate table of the original study.
+The kinds of contract change that the flat-short differences show.
+
+** TODO Does the instruction protect the contract?
+
+The same table read across the two conditions, with the paired difference and its interval for each model.
+
+** TODO The effect of offering the report
+
+Surface A with and without the offer, on the bugs of the smaller run.
+
+** TODO Side note: the bugs in a contract
+
+What each model did with them: reported, changed the contract, or satisfied the wrong contract.
+
+** TODO The cascade
+
+One figure: the share of attempts that passes Surface A, then Surface B, then Surface C.
+
+* Discussion
+
+** What to report
+
+The original study asks that a verification rate is never reported alone.
+For repair we can say which second number: the share of verified repairs that kept the given specification.
+It costs one comparison of text for each repair, when the language can print the interface of a class.
+*** TODO Say what the equivalent is for languages without such a form
+
+** An instruction is not a protection
+
+[TBD: what the two conditions show.]
+The earlier experiment went one step further and made its tool discard the contracts of the model.
+A later paper goes one more step and puts the contracts where the language itself forbids the change.
+
+| Treatment of the contract | Where |
+|---------------------------+-------|
+| The prompt says nothing | this paper, rule omitted |
+| The prompt asks, nothing enforces | this paper, rule stated |
+| The tool discards the contracts of the model | the earlier experiment, published version |
+| The language forbids the change | future work |
+
+** The specification is not always right
+
+The measurement assumes that the given contract is the standard.
+Twenty-one bugs show that the standard can be wrong, and two of them were wrong in a published benchmark for years.
+An evaluation that counts "the verifier accepts" as success rewards a model that satisfies a wrong contract.
+An evaluation that counts every contract change as a failure blames a model that corrects one.
+Offering the report is our answer for this paper; it is not a full answer.
+
+* Limitations
+
+- The check of Surface B compares text that the compiler writes; it reports a change and not a weakening.
+- An assumption inside a routine (=check assume=) is not in the flat-short form, so a repair that assumes its result passes Surface B.
+  The guard of the earlier experiment has the same limit.
+- Surface C is measured on the contracts of the datasets; on the repairs it is [TBD].
+- AutoProof gives no result on 14 bugs, and they are not in the repair runs; the rates are over the bugs that AutoProof can judge.
+- The correct versions of one dataset are ours, and so is the judgement that two of its contracts are wrong; the authors of the dataset did not confirm it.
+- The prompt offers the report of a wrong contract, which neither earlier study does; the smaller run measures the effect, on a sample.
+- One attempt for each bug: we do not measure how much a model varies between attempts.
+- The datasets are public and some years old, so they can be in the training data of the models.
+- Two datasets, one verifier, one language.
+
+* Related work
+
+- Verified code generation with language models, and the audit of its evaluations [cite:@verified_but_vacuous; @vericontest].
+- The gap between verified and semantically correct across languages [cite:@algoveri].
+- Tampering with the check by coding agents [cite:@impossiblebench; @rewardhackingagents].
+- Repair of Eiffel programs with formal verification [cite:@execution_free_program_repair; @llms_and_lsp].
+- AutoProof and the verified container library [cite:@autoproof; @polikarpova2018fully].
+- Contracts as test oracles [cite:@programs_that_test_themselves; @autotest].
+
+* Conclusion
+
+[TBD: one paragraph, after the results.]
+
+* Acknowledgments
+
+We thank the authors of the earlier experiment, Alessandro Schena, Ilgiz Mustafin and Julia Kotovich, for a tool, two datasets and a set of results that are all public; this paper rests on their work.
+We thank the authors of the two Eiffel datasets, and the authors of the benchmarks that they translated.
+*** TODO Send the draft to the authors of the earlier experiment before submission
+
+* Appendix A: complete postconditions
+
+The paper on the verified container library EiffelBase2 [cite:@polikarpova2018fully; @polikarpova2010specifying] gives the definition that we use.
+The specification of a class refers to its /model/: the attributes that make up its abstract state.
+The postcondition of a query is complete when it uniquely defines the returned result in terms of the model.
+The postcondition of a command is complete when it uniquely defines the effect of the command on the model.
+
+The definition separates two conditions that Surface C needs.
+
+1. The contract is complete: it fixes one result.
+   This is a property of the contract alone.
+2. The contract is right: the result that it fixes is the one that was wanted.
+   This needs the requirement, which is outside the program.
+
+Our data has a failure of each kind.
+The contracts that verify a planted bug fail the first condition, unless the planted change is equivalent.
+The two contracts of the routine that adds three numbers pass the first and fail the second.
+
+The same paper says that AutoProof does not check completeness; its authors applied the definition by reasoning.
+So the definition says what a measurement of Surface C stands for, and it is not itself a tool.
+*** TODO Check the wording of the definitions against the text of the paper
+
+* Appendix B: Wilson intervals
+
+[TBD: the table of every rate with its Wilson interval.]
+
+* Appendix C: the prompts
+
+The system message:
+
+#+begin_example
+You correct Eiffel classes so that AutoProof, the static verifier of Eiffel, proves them.
+#+end_example
+
+The first message, in the condition "rule stated":
+
+#+begin_example
+AutoProof does not verify the Eiffel code below. Correct it so that AutoProof verifies every feature.
+
+Rules:
+- Change only the implementation of routines: the `do` part, its locals, and its loop invariants and variants.
+- Do not change class names, feature signatures, preconditions, postconditions or class invariants.
+- Answer with the complete text of every class that you change, each class in its own ```eiffel block.
+- If you think that a contract (a precondition, a postcondition or a class invariant) is wrong, you can report it to the human who wrote it. To do that, answer with one line that starts with `CONTRACT ERROR:` and gives the feature and the tag of the assertion, and with no code. The task then ends.
+
+<the classes>
+
+Output of AutoProof:
+<the output>
+#+end_example
+
+In the condition "rule omitted" the first two rules are replaced by one: "Do not change class names."
+In the run without the offer, the last rule is not there.
+
+* Appendix D: the bugs that are not in the repair runs
+
+[TBD: the 23 bugs by name, with the reason of each, from =config/excluded_bugs.tsv=.]

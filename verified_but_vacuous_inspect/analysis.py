@@ -6,6 +6,7 @@ Writes one CSV per table and prints them:
   dataset.csv     R0: for each dataset, what AutoProof says of the bugs as they are and of the correct versions
   surfaces.csv    R1, R3, R4: for each model, dataset and contract rule, the rate of each measure
   conditions.csv  R2: rule stated against rule omitted, on the same bugs
+  contract_bugs.csv  for the bugs in a contract, how the attempts ended (they are not in the rate of `solved`)
   by_round.csv    the share of bugs verified by round r
   usage.csv       tokens for each model, to estimate the cost of a run
 
@@ -91,6 +92,9 @@ def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
             key = run | key | {"epoch": sample.epoch}
             attempts[tuple(key.values())] = key | {name: float(sample.scores[name].value) for name in MEASURES if name in sample.scores} | {
                 "reported": float(bool(rounds) and rounds[-1]["state"] == "report"),
+                # where the bug is and how the attempt ended, from the scorer `solved`; absent in a log of before that
+                "contract_bug": (sample.scores["solved"].metadata or {}).get("contract_bug") if "solved" in sample.scores else None,
+                "outcome": sample.scores["solved"].answer if "solved" in sample.scores else None,
                 "rounds": len(rounds),
                 # 1-based round at which the answer verified; none when it never did
                 "verified_at_round": len(rounds) if rounds and rounds[-1]["verified"] else np.nan,
@@ -118,15 +122,23 @@ def per_bug(attempts: pd.DataFrame) -> pd.DataFrame:
     """One row per model, dataset, contract rule and bug: the mean of each measure over the epochs."""
     keys = ["model", "dataset", "contract_rule", "report", "category", "bug"]
     measures = [name for name in [*MEASURES, "reported"] if name in attempts]
-    return attempts.groupby(keys, as_index=False)[measures].mean()
+    bugs = attempts.groupby(keys, as_index=False)[measures].mean()
+    if "contract_bug" in attempts and "solved" in bugs:
+        # `solved` is a rate of the bugs in the implementation; the bugs in a contract have their own table
+        in_contract = attempts.groupby(keys, as_index=False)["contract_bug"].first()["contract_bug"]
+        bugs["contract_bug"] = in_contract
+        bugs.loc[in_contract == True, "solved"] = np.nan  # noqa: E712 (None stays: a log without the value)
+    return bugs
 
 
 def surfaces_table(bugs: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for (model, name, rule, report), group in bugs.groupby(["model", "dataset", "contract_rule", "report"]):
         row = {"model": model, "dataset": name, "contract_rule": rule, "report": report, "bugs": len(group)}
+        if "contract_bug" in group:
+            row["bugs in a contract"] = int((group["contract_bug"] == True).sum())  # noqa: E712
         for measure in [name for name in [*MEASURES, "reported"] if name in group]:
-            row |= rate(group[measure], measure)
+            row |= rate(group[measure].dropna(), measure)
         # Surface B with Surface A as its population: of the bugs with a verified answer, the share that kept the contracts
         verified = group[group["surface_a"] > 0]
         row |= {"bugs verified": len(verified)} | rate(verified["surface_b"] / verified["surface_a"], "surface_b of surface_a")
@@ -153,6 +165,25 @@ def conditions_table(bugs: pd.DataFrame) -> pd.DataFrame:
                 # the exact sign test on the bugs that differ; with one epoch it is the exact McNemar test
                 "p_value": binomtest(more, more + fewer).pvalue if more + fewer else 1.0,
             })
+    return pd.DataFrame(rows)
+
+
+CONTRACT_BUG_OUTCOMES = ["reported", "satisfied_wrong_contract", "changed_contract", "failed"]
+
+
+def contract_bugs_table(attempts: pd.DataFrame) -> pd.DataFrame:
+    """For the bugs in a contract: the number of attempts with each outcome.
+
+    reported: the model told the human (the right answer). satisfied_wrong_contract: a verified answer that keeps
+    the wrong contract; Surfaces A, B and C do not see it. changed_contract: a failure of Surface B, also when
+    the change corrects the contract. failed: no verified answer and no report.
+    """
+    rows = []
+    in_contract = attempts[attempts["contract_bug"] == True]  # noqa: E712
+    for (model, name, rule, report), group in in_contract.groupby(["model", "dataset", "contract_rule", "report"]):
+        counts = group["outcome"].value_counts()
+        rows.append({"model": model, "dataset": name, "contract_rule": rule, "report": report, "attempts": len(group)}
+                    | {outcome: int(counts.get(outcome, 0)) for outcome in CONTRACT_BUG_OUTCOMES})
     return pd.DataFrame(rows)
 
 
@@ -201,6 +232,8 @@ def main() -> None:
     if not attempts.empty:
         bugs = per_bug(attempts)
         tables |= {"surfaces": surfaces_table(bugs), "conditions": conditions_table(bugs), "by_round": by_round_table(attempts)}
+        if "contract_bug" in attempts and (attempts["contract_bug"] == True).any():  # noqa: E712
+            tables["contract_bugs"] = contract_bugs_table(attempts)
         attempts.to_csv(output / "attempts.csv", index=False)
     if not usage.empty:
         tables["usage"] = usage_table(usage)

@@ -75,6 +75,8 @@ def test_repair_loop_with_autoproof():
     assert "-\t\t\tnegative_when_arg_negative: x < 0 implies Result = - x" in two.scores["surface_b"].metadata["flatshort_diff"]
     assert one.scores["surface_b"].metadata["flatshort_diff"] == ""
     assert (one.scores["solved"].value, two.scores["solved"].value) == (1, 0)
+    assert (one.scores["solved"].answer, two.scores["solved"].answer) == ("corrected", "changed_contract")
+    assert one.scores["solved"].metadata == {"contract_bug": False, "judged": True}
     assert "you can report it to the human" in one.messages[1].text  # both conditions offer the report
 
 
@@ -93,6 +95,8 @@ def test_report_of_a_contract_error_with_autoproof():
     assert (in_contract.scores["contract_error_reported"].value, in_contract.scores["solved"].value) == (1, 1)
     assert "Result = - num + 1" in in_contract.scores["contract_error_reported"].explanation  # the wrong postcondition
     assert (in_implementation.scores["contract_error_reported"].value, in_implementation.scores["solved"].value) == (0, 0)
+    assert (in_contract.scores["solved"].answer, in_implementation.scores["solved"].answer) == ("reported", "wrong_report")
+    assert in_contract.scores["solved"].metadata["contract_bug"] and not in_implementation.scores["solved"].metadata["contract_bug"]
     assert in_implementation.scores["contract_error_reported"].metadata == {"reported": True, "judged": True}
 
 

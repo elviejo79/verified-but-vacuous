@@ -5,7 +5,7 @@
 
 import pandas as pd
 
-from verified_but_vacuous_inspect.analysis import bootstrap, by_round_table, conditions_table, per_bug, surfaces_table, wilson
+from verified_but_vacuous_inspect.analysis import bootstrap, by_round_table, conditions_table, contract_bugs_table, per_bug, surfaces_table, wilson
 
 
 def attempts() -> pd.DataFrame:
@@ -38,6 +38,18 @@ def test_surfaces_and_conditions():
     kept = conditions_table(bugs).set_index("measure").loc["surface_b"]
     assert round(kept["stated minus omitted"]) == 30 and (kept["bugs better with the rule"], kept["bugs worse with the rule"]) == (3, 0)
     assert kept["p_value"] == 0.25  # the exact sign test on 3 bugs that differ, all one way
+
+
+def test_bugs_in_a_contract_are_not_in_solved():
+    """b0 and b1 have the bug in a contract: `solved` is the rate of the other 8 bugs, and the two have their own table."""
+    rows = attempts().query("contract_rule == 'stated'").copy()
+    rows["contract_bug"] = rows["bug"].isin(["b0", "b1"])
+    rows["outcome"] = ["reported", "satisfied_wrong_contract"] + ["corrected"] * 4 + ["changed_contract"] * 2 + ["failed"] * 2
+    rows["solved"] = rows["outcome"].isin(["reported", "corrected"]).astype(float)
+    table = surfaces_table(per_bug(rows)).iloc[0]
+    assert (table["bugs"], table["bugs in a contract"], table["solved"]) == (10, 2, 50)  # 4 of 8, not 5 of 10
+    contract = contract_bugs_table(rows).iloc[0]
+    assert (contract["attempts"], contract["reported"], contract["satisfied_wrong_contract"], contract["changed_contract"]) == (2, 1, 1, 0)
 
 
 def test_by_round():

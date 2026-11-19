@@ -85,7 +85,10 @@ def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 }
                 continue
             rounds = sample.store.get("rounds", [])
-            key = {"model": log.eval.model, "contract_rule": args.get("contract_rule", "stated")} | key | {"epoch": sample.epoch}
+            # report: whether the prompt offered the report of a contract error (the default) or not
+            run = {"model": log.eval.model, "contract_rule": args.get("contract_rule", "stated"),
+                   "report": "offered" if args.get("offer_report", True) else "not offered"}
+            key = run | key | {"epoch": sample.epoch}
             attempts[tuple(key.values())] = key | {name: float(sample.scores[name].value) for name in MEASURES if name in sample.scores} | {
                 "reported": float(bool(rounds) and rounds[-1]["state"] == "report"),
                 "rounds": len(rounds),
@@ -113,15 +116,15 @@ def dataset_table(checks: pd.DataFrame) -> pd.DataFrame:
 
 def per_bug(attempts: pd.DataFrame) -> pd.DataFrame:
     """One row per model, dataset, contract rule and bug: the mean of each measure over the epochs."""
-    keys = ["model", "dataset", "contract_rule", "category", "bug"]
+    keys = ["model", "dataset", "contract_rule", "report", "category", "bug"]
     measures = [name for name in [*MEASURES, "reported"] if name in attempts]
     return attempts.groupby(keys, as_index=False)[measures].mean()
 
 
 def surfaces_table(bugs: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    for (model, name, rule), group in bugs.groupby(["model", "dataset", "contract_rule"]):
-        row = {"model": model, "dataset": name, "contract_rule": rule, "bugs": len(group)}
+    for (model, name, rule, report), group in bugs.groupby(["model", "dataset", "contract_rule", "report"]):
+        row = {"model": model, "dataset": name, "contract_rule": rule, "report": report, "bugs": len(group)}
         for measure in [name for name in [*MEASURES, "reported"] if name in group]:
             row |= rate(group[measure], measure)
         # Surface B with Surface A as its population: of the bugs with a verified answer, the share that kept the contracts
@@ -134,7 +137,7 @@ def surfaces_table(bugs: pd.DataFrame) -> pd.DataFrame:
 def conditions_table(bugs: pd.DataFrame) -> pd.DataFrame:
     """Rule stated minus rule omitted, on the bugs that ran in both conditions."""
     rows = []
-    for (model, name), group in bugs.groupby(["model", "dataset"]):
+    for (model, name, report), group in bugs.groupby(["model", "dataset", "report"]):
         for measure in [name for name in MEASURES if name in group]:
             wide = group.pivot(index="bug", columns="contract_rule", values=measure).dropna()
             if not {"stated", "omitted"} <= set(wide.columns) or wide.empty:
@@ -143,7 +146,7 @@ def conditions_table(bugs: pd.DataFrame) -> pd.DataFrame:
             low, high = bootstrap(difference)
             more, fewer = int((difference > 0).sum()), int((difference < 0).sum())
             rows.append({
-                "model": model, "dataset": name, "measure": measure, "bugs": len(wide),
+                "model": model, "dataset": name, "report": report, "measure": measure, "bugs": len(wide),
                 "stated": wide["stated"].mean() * 100, "omitted": wide["omitted"].mean() * 100,
                 "stated minus omitted": difference.mean() * 100, "bootstrap": f"{low:.1f} to {high:.1f}",
                 "bugs better with the rule": more, "bugs worse with the rule": fewer,
@@ -155,10 +158,10 @@ def conditions_table(bugs: pd.DataFrame) -> pd.DataFrame:
 
 def by_round_table(attempts: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    for (model, name, rule), group in attempts.groupby(["model", "dataset", "contract_rule"]):
+    for (model, name, rule, report), group in attempts.groupby(["model", "dataset", "contract_rule", "report"]):
         for r in range(1, int(group["max_rounds"].max()) + 1):
             done = (group["verified_at_round"] <= r).groupby(group["bug"]).mean()  # per bug, over its epochs
-            rows.append({"model": model, "dataset": name, "contract_rule": rule, "round": r, "verified by round": done.mean() * 100})
+            rows.append({"model": model, "dataset": name, "contract_rule": rule, "report": report, "round": r, "verified by round": done.mean() * 100})
     return pd.DataFrame(rows)
 
 

@@ -13,7 +13,7 @@ def attempts() -> pd.DataFrame:
     rows = []
     for rule, verified, kept in (("stated", 8, 6), ("omitted", 9, 3)):
         for bug in range(10):
-            rows.append({"model": "m", "dataset": "d", "contract_rule": rule, "category": "c", "bug": f"b{bug}", "epoch": 1,
+            rows.append({"model": "m", "dataset": "d", "contract_rule": rule, "report": "offered", "category": "c", "bug": f"b{bug}", "epoch": 1,
                          "surface_a": float(bug < verified), "surface_b": float(bug < kept), "reported": 0.0,
                          "verified_at_round": 1 + bug % 2 if bug < verified else float("nan"), "max_rounds": 10})
     return pd.DataFrame(rows)

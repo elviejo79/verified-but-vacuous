@@ -15,6 +15,7 @@ name=
 extra_tags=
 token_limit=
 requests_per_minute=0
+offer_report=true
 check_dataset=no
 image="$PWD/apptainer_imgs/eiffel.sif"
 
@@ -41,6 +42,8 @@ Usage: scripts/inspect_run.sh [options]
   --requests-per-minute N
                        at most N requests a minute to the model, at equal intervals (default: no limit).
                        Use 30 for Apertus on Public AI.
+  --no-report          do not tell the model that it can report a wrong contract (default: the prompt offers it);
+                       the run is tagged "report-off"
   --check-dataset      do not ask a model: run AutoProof on the bugs as they are and on their correct versions,
                        to see which bugs the contracts find (the task dataset_check).
                        --model, --contract-rules, --rounds and --passes are not used.
@@ -56,7 +59,7 @@ EOF
 
 # getopt accepts "--option value" and "--option=value", and rejects unknown options
 parsed="$(getopt --name inspect_run.sh --options "" \
-    --longoptions model:,datasets:,contract-rules:,tasks:,rounds:,passes:,concurrency:,name:,extra-tags:,image:,token-limit:,requests-per-minute:,check-dataset,help -- "$@")"
+    --longoptions model:,datasets:,contract-rules:,tasks:,rounds:,passes:,concurrency:,name:,extra-tags:,image:,token-limit:,requests-per-minute:,no-report,check-dataset,help -- "$@")"
 eval set -- "$parsed"
 while true; do
     case "$1" in
@@ -72,6 +75,7 @@ while true; do
         --image) image="$2"; shift 2 ;;
         --token-limit) token_limit="$2"; shift 2 ;;
         --requests-per-minute) requests_per_minute="$2"; shift 2 ;;
+        --no-report) offer_report=false; shift ;;
         --check-dataset) check_dataset=yes; shift ;;
         --help) usage; exit 0 ;;
         --) shift; break ;;
@@ -105,8 +109,9 @@ for dataset in ${datasets//,/ }; do for contract_rule in ${contract_rules//,/ };
     else
         task=(verified_but_vacuous_inspect/task.py@verified_but_vacuous -T dataset="$dataset"
               -T contract_rule="$contract_rule" -T max_rounds="$rounds" -T passes="$passes"
-              -T requests_per_minute="$requests_per_minute")
+              -T requests_per_minute="$requests_per_minute" -T offer_report="$offer_report")
         tags="$dataset,rule-$contract_rule,$model_name,$size"
+        if [ "$offer_report" = false ]; then tags="$tags,report-off"; fi
     fi
     systemd-inhibit --what=sleep:idle:handle-lid-switch --who=verified-but-vacuous --why="Run $name" \
         inspect eval "${task[@]}" \

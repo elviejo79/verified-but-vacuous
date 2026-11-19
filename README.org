@@ -50,8 +50,10 @@ A later build reuses =eiffel-base.sif= and takes seconds.
 apptainer test apptainer_imgs/eiffel.sif
 #+end_src
 
-The test asks AutoProof to verify one correct routine and one wrong routine.
-It passes when the last line is =AutoProof smoke test passed.=
+The first test asks AutoProof to verify one correct routine and one wrong routine.
+The second test asks AutoProof to generate tests for a routine with two branches (=-branchtests=), and checks that the generated class has one test for each branch, with an input that reaches it.
+It passes when the output has =AutoProof smoke test passed.= and =Test generation smoke test passed.=
+It takes about one minute.
 
 ** Run AutoProof on a file of a dataset
 
@@ -164,6 +166,7 @@ scripts/inspect_run.sh
 #+end_src
 
 The script runs each dataset in turn, with each of the two conditions in turn, and writes the logs to =logs/<name>/=.
+The prompt tells the model that it can report a wrong contract; with =--no-report= it does not, and the run is tagged =report-off=.
 Without settings it runs six bugs, three of each dataset, with the mock model of Inspect (=mockllm/model=).
 The mock model needs no key and costs nothing, but its answers have no code, so no bug is corrected: the run only shows that the runner and AutoProof work.
 The settings are command line options with default values; =scripts/inspect_run.sh --help= lists them.

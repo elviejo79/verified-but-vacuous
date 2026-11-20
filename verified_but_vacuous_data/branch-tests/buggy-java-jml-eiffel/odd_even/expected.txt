@@ -1,0 +1,10 @@
+
+@ test_ODD_EVEN_1_is_even_1
+current_object = ODD_EVEN_1 ()
+a_x = -2147483548
+is_even_result = True
+
+@ test_ODD_EVEN_1_is_odd_1
+current_object = ODD_EVEN_1 ()
+a_x = -2147483548
+is_odd_result = False

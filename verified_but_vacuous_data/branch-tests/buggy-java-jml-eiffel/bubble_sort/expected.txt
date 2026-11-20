@@ -1,0 +1,91 @@
+
+@ test_BUBBLE_SORT_1_bubble_sort_1
+current_object = BUBBLE_SORT_1 ()
+a = <<0 >>
+bubble_sort_result = <<0 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_2
+current_object = BUBBLE_SORT_1 ()
+a = <<18358 18359 >>
+bubble_sort_result = <<18358 18359 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_3
+current_object = BUBBLE_SORT_1 ()
+a = <<18358 18358 18358 18359 >>
+bubble_sort_result = <<18358 18358 18358 18359 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_4
+current_object = BUBBLE_SORT_1 ()
+a = <<18357 18358 18358 18358 18358 18358 18358 18358 >>
+bubble_sort_result = <<18357 18358 18358 18358 18358 18358 18358 18358 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_5
+current_object = BUBBLE_SORT_1 ()
+a = <<18358 18358 18358 18358 18358 18358 18358 18359 >>
+bubble_sort_result = <<18358 18358 18358 18358 18358 18358 18358 18359 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_6
+current_object = BUBBLE_SORT_1 ()
+a = <<18357 18358 >>
+bubble_sort_result = <<18357 18358 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_7
+current_object = BUBBLE_SORT_1 ()
+a = <<18357 18358 18358 18358 18358 18358 18358 18358 >>
+bubble_sort_result = <<18357 18358 18358 18358 18358 18358 18358 18358 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_8
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_9
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_10
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_11
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 29649 29649 29649 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 29649 29649 29649 29649 29649 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_12
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 29649 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 29649 29649 29649 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_13
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 29649 29649 29649 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 29649 29649 29649 29649 29649 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_14
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_15
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_16
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 29649 >>
+
+@ test_BUBBLE_SORT_1_bubble_sort_17
+current_object = BUBBLE_SORT_1 ()
+a = <<29648 29649 29649 >>
+bubble_sort_result = <<29648 29649 29649 >>
+
+@ test_SWAP_IN_ARRAY_1_swap_1
+current_object = SWAP_IN_ARRAY_1 ()
+x = 8
+y = 4
+array = <<0 0 0 0 0 0 0 0 >>

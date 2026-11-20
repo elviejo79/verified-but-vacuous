@@ -1,0 +1,36 @@
+
+@ test_INVERSE_1_inverse_1
+current_object = INVERSE_1 ()
+a_x = <<0 0 0 0 0 0 0 >>
+a_y = <<0 0 0 0 0 0 0 0 >>
+inverse_result = False
+
+@ test_INVERSE_1_inverse_2
+current_object = INVERSE_1 ()
+a_x = <<0 0 0 0 0 0 >>
+a_y = <<0 0 0 0 0 0 >>
+inverse_result = True
+
+@ test_INVERSE_1_inverse_3
+current_object = INVERSE_1 ()
+a_x = <<-2147482645 -2147482645 -2147482645 -2147482645 -2147482645 -2147482645 -2147482645 >>
+a_y = <<0 0 0 0 0 0 -2147482646 >>
+inverse_result = False
+
+@ test_INVERSE_1_inverse_4
+current_object = INVERSE_1 ()
+a_x = <<0 0 0 0 0 0 0 >>
+a_y = <<0 0 0 0 0 0 0 >>
+inverse_result = True
+
+@ test_INVERSE_1_inverse_5
+current_object = INVERSE_1 ()
+a_x = <<0 0 0 0 0 0 0 >>
+a_y = <<0 0 0 0 0 0 0 >>
+inverse_result = True
+
+@ test_INVERSE_1_inverse_6
+current_object = INVERSE_1 ()
+a_x = <<0 0 0 0 0 0 0 >>
+a_y = <<0 0 0 0 0 0 0 >>
+inverse_result = True

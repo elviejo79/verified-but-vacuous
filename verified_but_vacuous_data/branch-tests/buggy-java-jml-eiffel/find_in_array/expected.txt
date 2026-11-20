@@ -1,0 +1,102 @@
+
+@ test_FIND_IN_ARRAY_1_make_1
+current_object = FIND_IN_ARRAY_1 (arr=<<0 0 >> key=0 )
+current_object_arr = <<>>
+input_arr = <<0 0 >>
+
+@ test_FIND_IN_ARRAY_1_make_key_1
+EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable
+
+@ test_FIND_IN_ARRAY_1_set_key_1
+EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable
+
+@ test_FIND_IN_ARRAY_1_get_key_1
+current_object = FIND_IN_ARRAY_1 (arr=<<>> key=0 )
+current_object_arr = <<>>
+get_key_result = 0
+
+@ test_FIND_IN_ARRAY_1_get_arr_1
+current_object = FIND_IN_ARRAY_1 (arr=<<0 0 0 0 0 >> key=0 )
+current_object_arr = <<0 0 0 0 0 >>
+i = 5
+get_arr_result = 0
+
+@ test_FIND_IN_ARRAY_1_size_1
+current_object = FIND_IN_ARRAY_1 (arr=<<>> key=0 )
+current_object_arr = <<>>
+size_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_last_1
+current_object = FIND_IN_ARRAY_1 (arr=<<0 >> key=0 )
+current_object_arr = <<0 >>
+find_last_result = 1
+
+@ test_FIND_IN_ARRAY_1_find_last_2
+current_object = FIND_IN_ARRAY_1 (arr=<<0 0 0 0 0 0 -2147471544 >> key=-2147471545 )
+current_object_arr = <<0 0 0 0 0 0 -2147471544 >>
+find_last_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_last_3
+current_object = FIND_IN_ARRAY_1 (arr=<<0 0 0 0 0 0 -2147471544 >> key=-2147471545 )
+current_object_arr = <<0 0 0 0 0 0 -2147471544 >>
+find_last_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_last_4
+current_object = FIND_IN_ARRAY_1 (arr=<<0 0 0 0 0 0 -2147471544 >> key=-2147471545 )
+current_object_arr = <<0 0 0 0 0 0 -2147471544 >>
+find_last_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_last_5
+current_object = FIND_IN_ARRAY_1 (arr=<<0 0 0 0 0 0 -2147471544 >> key=-2147471545 )
+current_object_arr = <<0 0 0 0 0 0 -2147471544 >>
+find_last_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_first_1
+current_object = FIND_IN_ARRAY_1 (arr=<<>> key=0 )
+current_object_arr = <<>>
+find_first_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_first_2
+current_object = FIND_IN_ARRAY_1 (arr=<<-2147463899 -2147463899 >> key=-2147463898 )
+current_object_arr = <<-2147463899 -2147463899 >>
+find_first_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_first_3
+current_object = FIND_IN_ARRAY_1 (arr=<<-2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 >> key=-2147463898 )
+current_object_arr = <<-2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 >>
+find_first_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_first_4
+current_object = FIND_IN_ARRAY_1 (arr=<<-2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 >> key=-2147463898 )
+current_object_arr = <<-2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 -2147463899 >>
+find_first_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_first_5
+current_object = FIND_IN_ARRAY_1 (arr=<<-2147463899 -2147463899 -2147463899 -2147463899 >> key=-2147463898 )
+current_object_arr = <<-2147463899 -2147463899 -2147463899 -2147463899 >>
+find_first_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_first_6
+current_object = FIND_IN_ARRAY_1 (arr=<<-2147463899 >> key=-2147463898 )
+current_object_arr = <<-2147463899 >>
+find_first_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_first_7
+current_object = FIND_IN_ARRAY_1 (arr=<<-2147463899 -2147463899 -2147463899 -2147463899 -2147463899 >> key=-2147463898 )
+current_object_arr = <<-2147463899 -2147463899 -2147463899 -2147463899 -2147463899 >>
+find_first_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_first_8
+current_object = FIND_IN_ARRAY_1 (arr=<<-2147463899 >> key=-2147463898 )
+current_object_arr = <<-2147463899 >>
+find_first_result = 0
+
+@ test_FIND_IN_ARRAY_1_find_first_9
+current_object = FIND_IN_ARRAY_1 (arr=<<-2147463899 -2147463899 -2147463899 -2147463899 >> key=-2147463898 )
+current_object_arr = <<-2147463899 -2147463899 -2147463899 -2147463899 >>
+find_first_result = 0
+
+@ test_FIND_IN_ARRAY_1_is_more_than_one_key_1
+current_object = FIND_IN_ARRAY_1 (arr=<<>> key=0 )
+current_object_arr = <<>>
+is_more_than_one_key_result = False

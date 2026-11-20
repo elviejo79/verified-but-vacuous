@@ -1,0 +1,33 @@
+
+@ test_ADDLOOP_1_add_loop_1
+current_object = ADDLOOP_1 ()
+x = -2147471360
+y = 3044
+add_loop_result = -2147468316
+
+@ test_ADDLOOP_1_add_loop_2
+current_object = ADDLOOP_1 ()
+x = -2147468317
+y = 1
+add_loop_result = -2147468316
+
+@ test_ADDLOOP_1_add_loop_3
+current_object = ADDLOOP_1 ()
+x = -2147468317
+y = 102
+add_loop_result = -2147468215
+
+@ test_ADDLOOP_1_add_loop_4
+TIME LIMIT
+
+@ test_ADDLOOP_1_add_loop_5
+current_object = ADDLOOP_1 ()
+x = -2147468317
+y = -1
+add_loop_result = -2147468318
+
+@ test_ADDLOOP_1_add_loop_6
+current_object = ADDLOOP_1 ()
+x = -2147468316
+y = -2
+add_loop_result = -2147468318

@@ -1,0 +1,10 @@
+
+@ test_FIND_FIRST_ZERO_1_find_first_zero_1
+current_object = FIND_FIRST_ZERO_1 ()
+x = <<>>
+find_first_zero_result = -1
+
+@ test_FIND_FIRST_ZERO_1_find_first_zero_2
+current_object = FIND_FIRST_ZERO_1 ()
+x = <<0 >>
+find_first_zero_result = 1

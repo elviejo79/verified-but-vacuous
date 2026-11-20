@@ -1,0 +1,181 @@
+
+@ test_BANK_ACCOUNT_1_make_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+
+@ test_BANK_ACCOUNT_1_make_with_balance_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+current_balance = -2147483548
+
+@ test_BANK_ACCOUNT_1_make_with_balance_2
+current_object = BANK_ACCOUNT_1 (balance=1 previous_transaction=0 )
+current_balance = 1
+
+@ test_BANK_ACCOUNT_1_make_with_balance_and_previous_transaction_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=-2147468317 )
+current_balance = -2147483548
+a_previous_transaction = -2147468317
+
+@ test_BANK_ACCOUNT_1_make_with_balance_and_previous_transaction_2
+current_object = BANK_ACCOUNT_1 (balance=1 previous_transaction=-2147468317 )
+current_balance = 1
+a_previous_transaction = -2147468317
+
+@ test_BANK_ACCOUNT_1_get_balance_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+get_balance_result = 0
+
+@ test_BANK_ACCOUNT_1_get_previous_transaction_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+get_previous_transaction_result = 0
+
+@ test_BANK_ACCOUNT_1_is_valid_amount_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+a_amount = 1
+is_valid_amount_result = True
+
+@ test_BANK_ACCOUNT_1_is_valid_amount_2
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+a_amount = -2147483548
+is_valid_amount_result = False
+
+@ test_BANK_ACCOUNT_1_is_valid_balance_amount_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+a_balance = 15332
+a_amount = 15332
+is_valid_balance_amount_result = True
+
+@ test_BANK_ACCOUNT_1_is_valid_balance_amount_2
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+a_balance = 100
+a_amount = 101
+is_valid_balance_amount_result = False
+
+@ test_BANK_ACCOUNT_1_deposit_1
+current_object = BANK_ACCOUNT_1 (balance=1 previous_transaction=1 )
+amount = 1
+
+@ test_BANK_ACCOUNT_1_deposit_2
+current_object = BANK_ACCOUNT_1 (balance=1 previous_transaction=1 )
+amount = 1
+
+@ test_BANK_ACCOUNT_1_deposit_3
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -2147468317
+
+@ test_BANK_ACCOUNT_1_withdraw_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -2147483548
+
+@ test_BANK_ACCOUNT_1_withdraw_2
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=-889 )
+amount = 889
+
+@ test_BANK_ACCOUNT_1_withdraw_3
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = 1
+
+@ test_BANK_ACCOUNT_1_withdraw_4
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -2147483548
+
+@ test_BANK_ACCOUNT_1_check_withdrawal_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -2147483548
+
+@ test_BANK_ACCOUNT_1_check_withdrawal_2
+current_object = BANK_ACCOUNT_1 (balance=937 previous_transaction=-1 )
+amount = 1
+
+@ test_BANK_ACCOUNT_1_check_withdrawal_3
+current_object = BANK_ACCOUNT_1 (balance=888 previous_transaction=-50 )
+amount = 939
+
+@ test_BANK_ACCOUNT_1_check_withdrawal_4
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=-7 )
+amount = 9443
+
+@ test_BANK_ACCOUNT_1_check_withdrawal_5
+current_object = BANK_ACCOUNT_1 (balance=1 previous_transaction=0 )
+amount = -2147483548
+
+@ test_BANK_ACCOUNT_1_foreign_transfer_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -2147468317
+
+@ test_BANK_ACCOUNT_1_foreign_transfer_2
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=-1854825 )
+amount = 1766500
+
+@ test_BANK_ACCOUNT_1_foreign_transfer_3
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = 100
+
+@ test_BANK_ACCOUNT_1_foreign_transfer_4
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -2145508700
+
+@ test_BANK_ACCOUNT_1_foreign_deposit_1
+current_object = BANK_ACCOUNT_1 (balance=1 previous_transaction=1 )
+amount = 1
+
+@ test_BANK_ACCOUNT_1_foreign_deposit_2
+current_object = BANK_ACCOUNT_1 (balance=86 previous_transaction=86 )
+amount = 86
+
+@ test_BANK_ACCOUNT_1_foreign_deposit_3
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = 0
+
+@ test_BANK_ACCOUNT_1_withdraw_by_cash_back_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -2147483548
+
+@ test_BANK_ACCOUNT_1_withdraw_by_cash_back_2
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=-1186095 )
+amount = 1210299
+
+@ test_BANK_ACCOUNT_1_withdraw_by_cash_back_3
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -1
+
+@ test_BANK_ACCOUNT_1_withdraw_by_cash_back_4
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = 0
+
+@ test_BANK_ACCOUNT_1_atm_withdraw_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -2147483548
+
+@ test_BANK_ACCOUNT_1_atm_withdraw_2
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=-893 )
+amount = 889
+
+@ test_BANK_ACCOUNT_1_atm_withdraw_3
+current_object = BANK_ACCOUNT_1 (balance=893 previous_transaction=0 )
+amount = 890
+
+@ test_BANK_ACCOUNT_1_atm_withdraw_4
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+amount = -2147483548
+
+@ test_BANK_ACCOUNT_1_interest_after_year_1
+current_object = BANK_ACCOUNT_1 (balance=20000 previous_transaction=0 )
+interest_after_year_result = 200
+
+@ test_BANK_ACCOUNT_1_interest_after_year_2
+current_object = BANK_ACCOUNT_1 (balance=20001 previous_transaction=0 )
+interest_after_year_result = 400
+
+@ test_BANK_ACCOUNT_1_interest_after_year_3
+current_object = BANK_ACCOUNT_1 (balance=300000 previous_transaction=0 )
+interest_after_year_result = 9000
+
+@ test_BANK_ACCOUNT_1_interest_after_year_4
+current_object = BANK_ACCOUNT_1 (balance=300001 previous_transaction=0 )
+interest_after_year_result = 12000
+
+@ test_BANK_ACCOUNT_1_menu_1
+current_object = BANK_ACCOUNT_1 (balance=0 previous_transaction=0 )
+option = 0
+amount = -2147483439
+menu_result = 0

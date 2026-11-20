@@ -1,0 +1,10 @@
+
+@ test_MAPLE_RECURSIVE_ABSOLUTE_2_abs_1
+current_object = MAPLE_RECURSIVE_ABSOLUTE_2 ()
+x = 100
+abs_result = 100
+
+@ test_MAPLE_RECURSIVE_ABSOLUTE_2_abs_2
+current_object = MAPLE_RECURSIVE_ABSOLUTE_2 ()
+x = -1
+abs_result = 1

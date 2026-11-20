@@ -1,0 +1,21 @@
+
+@ test_MAPLE_RECURSIVE_MIN_3_2_sum_1
+current_object = MAPLE_RECURSIVE_MIN_3_2 ()
+a_x = -2147483548
+a_y = -2147483547
+a_z = -2147483546
+sum_result = -2147483548
+
+@ test_MAPLE_RECURSIVE_MIN_3_2_sum_2
+current_object = MAPLE_RECURSIVE_MIN_3_2 ()
+a_x = -2147482759
+a_y = -2147482760
+a_z = -2147482759
+sum_result = -2147482760
+
+@ test_MAPLE_RECURSIVE_MIN_3_2_sum_3
+current_object = MAPLE_RECURSIVE_MIN_3_2 ()
+a_x = -2147483439
+a_y = -2147483438
+a_z = -2147483439
+sum_result = -2147483439

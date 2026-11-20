@@ -1,0 +1,72 @@
+
+@ test_BINARY_SEARCH_1_binary_1
+current_object = BINARY_SEARCH_1 ()
+arr = <<>>
+key = -2147451021
+binary_result = -1
+
+@ test_BINARY_SEARCH_1_binary_2
+current_object = BINARY_SEARCH_1 ()
+arr = <<0 0 0 0 >>
+key = 2147483647
+binary_result = -1
+
+@ test_BINARY_SEARCH_1_binary_3
+current_object = BINARY_SEARCH_1 ()
+arr = <<2147459101 >>
+key = 2147459102
+binary_result = -1
+
+@ test_BINARY_SEARCH_1_binary_4
+current_object = BINARY_SEARCH_1 ()
+arr = <<2147459101 >>
+key = -2147462391
+binary_result = -1
+
+@ test_BINARY_SEARCH_1_binary_5
+current_object = BINARY_SEARCH_1 ()
+arr = <<0 0 0 2147455883 2147455883 2147455883 >>
+key = 2147455884
+binary_result = -1
+
+@ test_BINARY_SEARCH_1_binary_6
+current_object = BINARY_SEARCH_1 ()
+arr = <<0 0 0 2147483283 2147483283 2147483283 >>
+key = 2147483284
+binary_result = -1
+
+@ test_BINARY_SEARCH_1_binary_7
+current_object = BINARY_SEARCH_1 ()
+arr = <<0 0 0 7 7 7 >>
+key = 8
+binary_result = -1
+
+@ test_BINARY_SEARCH_1_binary_8
+current_object = BINARY_SEARCH_1 ()
+arr = <<0 0 0 7 7 7 >>
+key = 8
+binary_result = -1
+
+@ test_BINARY_SEARCH_1_binary_9
+current_object = BINARY_SEARCH_1 ()
+arr = <<0 0 0 7 7 7 >>
+key = 8
+binary_result = -1
+
+@ test_BINARY_SEARCH_1_binary_10
+current_object = BINARY_SEARCH_1 ()
+arr = <<2147476658 >>
+key = 2147476658
+binary_result = 1
+
+@ test_BINARY_SEARCH_1_binary_11
+current_object = BINARY_SEARCH_1 ()
+arr = <<2147482124 >>
+key = 2147482124
+binary_result = 1
+
+@ test_BINARY_SEARCH_1_binary_12
+current_object = BINARY_SEARCH_1 ()
+arr = <<2147459101 >>
+key = 2147459101
+binary_result = 1

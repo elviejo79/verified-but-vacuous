@@ -1,0 +1,21 @@
+
+@ test_MAPLE_RECURSIVE_MAX_3_2_max_1
+current_object = MAPLE_RECURSIVE_MAX_3_2 ()
+x = -2147468316
+y = -2147468318
+z = -2147468317
+max_result = -2147468316
+
+@ test_MAPLE_RECURSIVE_MAX_3_2_max_2
+current_object = MAPLE_RECURSIVE_MAX_3_2 ()
+x = -2147482760
+y = -2147482758
+z = -2147482759
+max_result = -2147482758
+
+@ test_MAPLE_RECURSIVE_MAX_3_2_max_3
+current_object = MAPLE_RECURSIVE_MAX_3_2 ()
+x = -2147468316
+y = -2147468317
+z = -2147468316
+max_result = -2147468316

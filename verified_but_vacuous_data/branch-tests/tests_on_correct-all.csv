@@ -1,0 +1,55 @@
+dataset,key,tests,state,ended,usable,note
+buggy-java-jml-eiffel,LCM,0,no tests,0,0,
+buggy-java-jml-eiffel,absolute,6,ran,6,6,
+buggy-java-jml-eiffel,addloop,6,ran,5,5,TIME LIMIT
+buggy-java-jml-eiffel,alphabet,17,no_build,0,0,"_8_field_ Target type: P_INTERNAL Line: 21 {P_INTERNAL}.set_boolean_field_ (""lowercase"", current_object, false) -> {P_INTERNAL}.set_character_8_field_ (""c"", current_object, (0).to_character_8) a_c := (100).to_character_8 -------------------------------------------------------------------------------"
+buggy-java-jml-eiffel,bank_account,43,ran,43,43,
+buggy-java-jml-eiffel,binary_search,12,ran,12,12,
+buggy-java-jml-eiffel,bubble_sort,18,ran,14,18,EXCEPTION CHECK_VIOLATION Check assertion violated.: index_small_enough
+buggy-java-jml-eiffel,calculator,1,ran,1,1,
+buggy-java-jml-eiffel,combination_permutation,9,ran,9,9,
+buggy-java-jml-eiffel,copy_array,9,ran,0,9,EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable
+buggy-java-jml-eiffel,factorial,9,ran,4,9,EXCEPTION VARIANT_VIOLATION Non-decreasing loop variant or negative value reached.: a_n - l_c
+buggy-java-jml-eiffel,fibonacci,4,ran,0,2,EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable
+buggy-java-jml-eiffel,find_first_in_sorted,16,ran,16,16,
+buggy-java-jml-eiffel,find_first_zero,2,ran,2,2,
+buggy-java-jml-eiffel,find_in_array,21,ran,0,19,EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable
+buggy-java-jml-eiffel,find_in_sorted,5,ran,2,2,EXCEPTION PRECONDITION_VIOLATION Precondition violated.: a_arr_sorted
+buggy-java-jml-eiffel,gcd,11,ran,9,11,EXCEPTION LOOP_INVARIANT_VIOLATION Loop invariant violated.: i_lessish_than_args; EXCEPTION VARIANT_VIOLATION Non-decreasing loop variant or negative value reached.: num1 - i
+buggy-java-jml-eiffel,inverse,6,ran,6,6,
+buggy-java-jml-eiffel,leap_year,4,ran,4,4,
+buggy-java-jml-eiffel,linear_search,13,ran,0,0,EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable
+buggy-java-jml-eiffel,odd_even,2,ran,2,2,
+buggy-java-jml-eiffel,perimeter,7,ran,7,7,
+buggy-java-jml-eiffel,prime_check,5,ran,5,5,
+buggy-java-jml-eiffel,prime_numbers,2,ran,0,0,EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable
+buggy-java-jml-eiffel,smallest,4,ran,4,4,
+buggy-java-jml-eiffel,stack_queue,41,ran,0,27,EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable
+buggy-java-jml-eiffel,str_palindrome,14,ran,10,11,EXCEPTION POSTCONDITION_VIOLATION Postcondition violated.: Result.sequence = sequence.extended (c); EXCEPTION PRECONDITION_VIOLATION Precondition violated.: index_in_bounds
+buggy-java-jml-eiffel,time,39,ran,32,35,EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable; EXCEPTION INVARIANT_VIOLATION Class invariant violated.: hour_within_bounds; EXCEPTION INVARIANT_VIOLATION Class invariant violated.: minute_within_bounds
+maple-recursive-eiffel,maple_recursive_absolute_1,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_absolute_2,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_conseq_1,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_conseq_2,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_conseq_3,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_conseq_4,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_increment_1,2,ran,1,1,EXCEPTION OPERATING_SYSTEM_SIGNAL_FAILURE Operating system signal.: Segmentation fault
+maple-recursive-eiffel,maple_recursive_increment_2,2,ran,1,1,EXCEPTION OPERATING_SYSTEM_SIGNAL_FAILURE Operating system signal.: Segmentation fault
+maple-recursive-eiffel,maple_recursive_increment_3,2,ran,1,1,EXCEPTION OPERATING_SYSTEM_SIGNAL_FAILURE Operating system signal.: Segmentation fault
+maple-recursive-eiffel,maple_recursive_increment_4,2,ran,1,1,EXCEPTION OPERATING_SYSTEM_SIGNAL_FAILURE Operating system signal.: Segmentation fault
+maple-recursive-eiffel,maple_recursive_max_2_1,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_max_2_2,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_max_3_1,3,ran,3,3,
+maple-recursive-eiffel,maple_recursive_max_3_2,3,ran,3,3,
+maple-recursive-eiffel,maple_recursive_min_2_1,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_min_2_2,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_min_3_1,3,ran,3,3,
+maple-recursive-eiffel,maple_recursive_min_3_2,3,ran,3,3,
+maple-recursive-eiffel,maple_recursive_sum_2_1,1,ran,1,1,
+maple-recursive-eiffel,maple_recursive_sum_2_2,1,ran,1,1,
+maple-recursive-eiffel,maple_recursive_sum_3_1,1,ran,1,1,
+maple-recursive-eiffel,maple_recursive_sum_3_2,1,ran,1,1,
+maple-recursive-eiffel,maple_recursive_sum_n_1,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_sum_n_2,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_sum_n_3,2,ran,2,2,
+maple-recursive-eiffel,maple_recursive_sum_n_4,2,ran,2,2,

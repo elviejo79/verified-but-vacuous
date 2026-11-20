@@ -1,0 +1,193 @@
+
+@ test_TIME_1_make_1
+current_object = TIME_1 (second=59 minute=59 hour=23 )
+
+@ test_TIME_1_make_2_1
+current_object = TIME_1 (second=29 minute=31 hour=4 )
+a_hour = 4
+a_minute = 31
+a_second = 29
+
+@ test_TIME_1_set_second_1
+current_object = TIME_1 (second=40 minute=0 hour=0 )
+a_second = 40
+
+@ test_TIME_1_set_minute_1
+current_object = TIME_1 (second=0 minute=40 hour=0 )
+a_minute = 40
+
+@ test_TIME_1_set_hour_1
+current_object = TIME_1 (second=31 minute=29 hour=4 )
+a_hour = 4
+
+@ test_TIME_1_get_time_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+get_time_result = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_get_second_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+get_second_result = 0
+
+@ test_TIME_1_get_minute_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+get_minute_result = 0
+
+@ test_TIME_1_get_hour_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+get_hour_result = 0
+
+@ test_TIME_1_convert_to_seconds_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+convert_to_seconds_result = 0
+
+@ test_TIME_1_decr_1
+current_object = TIME_1 (second=59 minute=59 hour=0 )
+
+@ test_TIME_1_decr_2
+current_object = TIME_1 (second=59 minute=0 hour=0 )
+
+@ test_TIME_1_decr_3
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_decr_4
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_timer_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_timer_2
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_timer_3
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_timer_2_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_hour = 4
+a_minute = 31
+a_second = 29
+
+@ test_TIME_1_is_time_zero_1
+current_object = TIME_1 (second=40 minute=31 hour=17 )
+is_time_zero_result = False
+
+@ test_TIME_1_reset_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_later_than_1
+current_object = TIME_1 (second=0 minute=0 hour=-2147483438 )
+a_time = TIME_1 (second=0 minute=0 hour=-2147483439 )
+later_than_result = True
+
+@ test_TIME_1_later_than_2
+current_object = TIME_1 (second=0 minute=-1 hour=2147471544 )
+a_time = TIME_1 (second=0 minute=-2 hour=2147471544 )
+later_than_result = True
+
+@ test_TIME_1_later_than_3
+current_object = TIME_1 (second=0 minute=1 hour=2147471544 )
+a_time = TIME_1 (second=0 minute=0 hour=2147471544 )
+later_than_result = True
+
+@ test_TIME_1_later_than_4
+current_object = TIME_1 (second=0 minute=-1 hour=2147471544 )
+a_time = TIME_1 (second=0 minute=-1 hour=2147471544 )
+later_than_result = False
+
+@ test_TIME_1_equals_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_object = ANY ()
+equals_result = False
+
+@ test_TIME_1_trusted_difference_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_start = TIME_1 (second=1 minute=16 hour=0 )
+a_stop = TIME_1 (second=0 minute=0 hour=1 )
+trusted_difference_result = TIME_1 (second=59 minute=43 hour=0 )
+
+@ test_TIME_1_trusted_difference_2
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_start = TIME_1 (second=1 minute=17 hour=0 )
+a_stop = TIME_1 (second=1 minute=0 hour=1 )
+trusted_difference_result = TIME_1 (second=0 minute=43 hour=0 )
+
+@ test_TIME_1_trusted_difference_3
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_start = TIME_1 (second=1 minute=31 hour=0 )
+a_stop = TIME_1 (second=11 minute=0 hour=1 )
+trusted_difference_result = TIME_1 (second=10 minute=29 hour=0 )
+
+@ test_TIME_1_trusted_difference_4
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_start = TIME_1 (second=1 minute=0 hour=0 )
+a_stop = TIME_1 (second=11 minute=0 hour=1 )
+trusted_difference_result = TIME_1 (second=10 minute=0 hour=1 )
+
+@ test_TIME_1_difference_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_start = TIME_1 (second=29 minute=31 hour=1 )
+a_stop = TIME_1 (second=48 minute=4 hour=0 )
+difference_result = TIME_1 (second=41 minute=26 hour=1 )
+
+@ test_TIME_1_time_options_1
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_start = TIME_1 (second=49 minute=4 hour=0 )
+a_stop = TIME_1 (second=38 minute=15 hour=22 )
+a_sel = 0
+time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_time_options_2
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_start = TIME_1 (second=5 minute=17 hour=19 )
+a_stop = TIME_1 (second=38 minute=15 hour=22 )
+a_sel = 1
+time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_time_options_3
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_start = TIME_1 (second=5 minute=17 hour=19 )
+a_stop = TIME_1 (second=9 minute=15 hour=22 )
+a_sel = 2
+time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_time_options_4
+current_object = TIME_1 (second=25 minute=28 hour=10 )
+a_start = TIME_1 (second=0 minute=0 hour=0 )
+a_stop = TIME_1 (second=46 minute=45 hour=11 )
+a_sel = 3
+time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_time_options_5
+current_object = TIME_1 (second=25 minute=28 hour=11 )
+a_start = TIME_1 (second=46 minute=46 hour=13 )
+a_stop = TIME_1 (second=45 minute=45 hour=14 )
+a_sel = 3
+time_options_result = TIME_1 (second=25 minute=28 hour=11 )
+
+@ test_TIME_1_time_options_6
+current_object = TIME_1 (second=29 minute=31 hour=7 )
+a_start = TIME_1 (second=5 minute=17 hour=19 )
+a_stop = TIME_1 (second=38 minute=15 hour=22 )
+a_sel = 4
+time_options_result = TIME_1 (second=33 minute=58 hour=2 )
+
+@ test_TIME_1_time_options_7
+current_object = TIME_1 (second=0 minute=0 hour=0 )
+a_start = TIME_1 (second=1 minute=47 hour=21 )
+a_stop = TIME_1 (second=0 minute=45 hour=8 )
+a_sel = 2
+time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_time_options_8
+current_object = TIME_1 (second=25 minute=28 hour=10 )
+a_start = TIME_1 (second=0 minute=0 hour=0 )
+a_stop = TIME_1 (second=0 minute=40 hour=1 )
+a_sel = 3
+time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+@ test_TIME_1_time_options_9
+current_object = TIME_1 (second=25 minute=28 hour=10 )
+a_start = TIME_1 (second=0 minute=40 hour=1 )
+a_stop = TIME_1 (second=0 minute=40 hour=0 )
+a_sel = 4
+time_options_result = TIME_1 (second=0 minute=0 hour=1 )

@@ -1,0 +1,96 @@
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_1
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 7 7 >>
+key = 7
+find_first_in_sorted_result = 2
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_2
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<2 >>
+key = 2
+find_first_in_sorted_result = 1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_3
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<4 7 7 >>
+key = 7
+find_first_in_sorted_result = 2
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_4
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<10 >>
+key = 7
+find_first_in_sorted_result = -1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_5
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 >>
+key = 5
+find_first_in_sorted_result = -1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_6
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 10 10 10 >>
+key = 0
+find_first_in_sorted_result = 1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_7
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 4 9 9 >>
+key = 8
+find_first_in_sorted_result = -1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_8
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 1 8 8 >>
+key = 8
+find_first_in_sorted_result = 5
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_9
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 6 10 10 >>
+key = 9
+find_first_in_sorted_result = -1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_10
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 3 9 9 >>
+key = 10
+find_first_in_sorted_result = -1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_11
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 2 10 10 10 >>
+key = 10
+find_first_in_sorted_result = 5
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_12
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 6 10 10 10 >>
+key = 8
+find_first_in_sorted_result = -1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_13
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 5 10 10 >>
+key = 10
+find_first_in_sorted_result = 5
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_14
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 1 8 8 >>
+key = 2
+find_first_in_sorted_result = -1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_15
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 0 0 5 10 10 10 >>
+key = 8
+find_first_in_sorted_result = -1
+
+@ test_FIND_FIRST_IN_SORTED_1_find_first_in_sorted_16
+current_object = FIND_FIRST_IN_SORTED_1 ()
+arr = <<0 6 6 >>
+key = 5
+find_first_in_sorted_result = -1

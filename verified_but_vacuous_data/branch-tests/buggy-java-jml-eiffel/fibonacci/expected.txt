@@ -1,0 +1,16 @@
+
+@ test_FIBONACCI_TRANSLATION_1_make_1
+current_object = FIBONACCI_TRANSLATION_1 (fib=<<0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 >> )
+current_object_fib = <<>>
+a_size = 93
+
+@ test_FIBONACCI_TRANSLATION_1_make_2
+current_object = FIBONACCI_TRANSLATION_1 (fib=Void )
+current_object_fib = <<>>
+a_size = 94
+
+@ test_FIBONACCI_TRANSLATION_1_get_fib_1
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: a_index_within_bounds
+
+@ test_FIBONACCI_TRANSLATION_1_fib_compute_1
+EXCEPTION CHECK_VIOLATION Check assertion violated.: index_small_enough

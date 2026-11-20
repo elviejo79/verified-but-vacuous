@@ -1,0 +1,6 @@
+
+@ test_PRIME_NUMBERS_1_make_1
+EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable
+
+@ test_PRIME_NUMBERS_1_div_1
+EXCEPTION CHECK_VIOLATION Check assertion violated.: is_executable

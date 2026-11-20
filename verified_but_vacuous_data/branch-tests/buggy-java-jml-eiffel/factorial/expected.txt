@@ -1,0 +1,45 @@
+
+@ test_JML_FACTORIAL_1_factorial_1
+current_object = JML_FACTORIAL_1 ()
+a_n = 1
+factorial_result = 1
+
+@ test_JML_FACTORIAL_1_factorial_2
+current_object = JML_FACTORIAL_1 ()
+a_n = 0
+factorial_result = 1
+
+@ test_JML_FACTORIAL_1_factorial_3
+current_object = JML_FACTORIAL_1 ()
+a_n = 1
+factorial_result = 1
+
+@ test_JML_FACTORIAL_1_factorial_4
+current_object = JML_FACTORIAL_1 ()
+a_n = 1
+factorial_result = 1
+
+@ test_JML_FACTORIAL_1_factorial_5
+current_object = JML_FACTORIAL_1 ()
+a_n = 12
+factorial_result = 479001600
+
+@ test_JML_FACTORIAL_1_factorial_6
+current_object = JML_FACTORIAL_1 ()
+a_n = 2
+factorial_result = 2
+
+@ test_JML_FACTORIAL_1_spec_factorial_1
+current_object = JML_FACTORIAL_1 ()
+a_n = 0
+spec_factorial_result = 1
+
+@ test_JML_FACTORIAL_1_spec_factorial_2
+current_object = JML_FACTORIAL_1 ()
+a_n = 1
+spec_factorial_result = 1
+
+@ test_JML_FACTORIAL_1_spec_factorial_3
+current_object = JML_FACTORIAL_1 ()
+a_n = 1
+spec_factorial_result = 1

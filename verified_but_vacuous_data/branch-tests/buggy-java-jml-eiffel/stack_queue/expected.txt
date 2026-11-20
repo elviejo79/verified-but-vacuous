@@ -1,0 +1,193 @@
+
+@ test_QS_QUEUE_1_make_1
+current_object = QS_QUEUE_1 (queue=Void exception_is_raised=False front=1 rear=1 )
+current_object_queue = <<>>
+
+@ test_QS_QUEUE_1_is_contain_1
+current_object = QS_QUEUE_1 (queue=<<>> exception_is_raised=False front=0 rear=-2147483548 )
+current_object_queue = <<>>
+key = -2147483439
+is_contain_result = False
+
+@ test_QS_QUEUE_1_is_contain_2
+current_object = QS_QUEUE_1 (queue=<<-2147481682 >> exception_is_raised=False front=0 rear=28567 )
+current_object_queue = <<-2147481682 >>
+key = -2147481682
+is_contain_result = True
+
+@ test_QS_QUEUE_1_is_contain_3
+current_object = QS_QUEUE_1 (queue=<<-2147481682 >> exception_is_raised=False front=0 rear=2 )
+current_object_queue = <<-2147481682 >>
+key = -2147481681
+is_contain_result = False
+
+@ test_QS_QUEUE_1_is_contain_4
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_is_contain_5
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_is_contain_6
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_is_contain_7
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_is_contain_8
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_is_contain_9
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_search_1
+current_object = QS_QUEUE_1 (queue=<<>> exception_is_raised=False front=0 rear=-2147483548 )
+current_object_queue = <<>>
+key = -2147482760
+search_result = -1
+
+@ test_QS_QUEUE_1_search_2
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_search_3
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_search_4
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_search_5
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_search_6
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_search_7
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_QUEUE_1_is_empty_1
+current_object = QS_QUEUE_1 (queue=<<>> exception_is_raised=False front=0 rear=0 )
+current_object_queue = <<>>
+is_empty_result = True
+
+@ test_QS_QUEUE_1_is_full_1
+current_object = QS_QUEUE_1 (queue=<<>> exception_is_raised=False front=0 rear=101 )
+current_object_queue = <<>>
+is_full_result = True
+
+@ test_QS_QUEUE_1_is_full_2
+current_object = QS_QUEUE_1 (queue=<<>> exception_is_raised=False front=0 rear=102 )
+current_object_queue = <<>>
+is_full_result = False
+
+@ test_QS_QUEUE_1_size_1
+current_object = QS_QUEUE_1 (queue=<<>> exception_is_raised=False front=0 rear=0 )
+current_object_queue = <<>>
+size_result = -1
+
+@ test_QS_QUEUE_1_get_front_1
+current_object = QS_QUEUE_1 (queue=<<>> exception_is_raised=False front=0 rear=0 )
+current_object_queue = <<>>
+get_front_result = 0
+
+@ test_QS_QUEUE_1_get_rear_1
+current_object = QS_QUEUE_1 (queue=<<>> exception_is_raised=False front=0 rear=0 )
+current_object_queue = <<>>
+get_rear_result = 0
+
+@ test_QS_QUEUE_1_get_elem_1
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_STACK_1_get_top_1
+current_object = QS_STACK_1 (arr=<<>> exception_is_raised=False top=0 )
+current_object_arr = <<>>
+get_top_result = 0
+
+@ test_QS_STACK_1_is_empty_1
+current_object = QS_STACK_1 (arr=<<>> exception_is_raised=False top=0 )
+current_object_arr = <<>>
+is_empty_result = True
+
+@ test_QS_STACK_1_get_elem_1
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: in_bounds
+
+@ test_QS_STACK_1_search_1
+current_object = QS_STACK_1 (arr=<<>> exception_is_raised=False top=-2 )
+current_object_arr = <<>>
+key = -2147483439
+search_result = -1
+
+@ test_QS_STACK_1_search_2
+current_object = QS_STACK_1 (arr=<<>> exception_is_raised=False top=-1 )
+current_object_arr = <<>>
+key = -2147483439
+search_result = -1
+
+@ test_QS_STACK_1_search_3
+current_object = QS_STACK_1 (arr=<<0 0 0 0 0 -2147454180 >> exception_is_raised=False top=6 )
+current_object_arr = <<0 0 0 0 0 -2147454180 >>
+key = -2147483439
+search_result = -1
+
+@ test_QS_STACK_1_search_4
+current_object = QS_STACK_1 (arr=<<0 0 0 0 0 -2147454180 >> exception_is_raised=False top=6 )
+current_object_arr = <<0 0 0 0 0 -2147454180 >>
+key = -2147483439
+search_result = -1
+
+@ test_QS_STACK_1_search_5
+current_object = QS_STACK_1 (arr=<<0 0 0 0 0 -2147454180 >> exception_is_raised=False top=6 )
+current_object_arr = <<0 0 0 0 0 -2147454180 >>
+key = -2147483439
+search_result = -1
+
+@ test_QS_STACK_1_search_6
+current_object = QS_STACK_1 (arr=<<0 0 0 0 0 -2147454180 >> exception_is_raised=False top=6 )
+current_object_arr = <<0 0 0 0 0 -2147454180 >>
+key = -2147483439
+search_result = -1
+
+@ test_QS_STACK_1_search_7
+current_object = QS_STACK_1 (arr=<<0 0 0 0 0 -2147483438 >> exception_is_raised=False top=6 )
+current_object_arr = <<0 0 0 0 0 -2147483438 >>
+key = -2147483439
+search_result = -1
+
+@ test_QS_STACK_1_is_contain_1
+current_object = QS_STACK_1 (arr=<<>> exception_is_raised=False top=-2147483548 )
+current_object_arr = <<>>
+key = -2147483439
+is_contain_result = False
+
+@ test_QS_STACK_1_is_contain_2
+current_object = QS_STACK_1 (arr=<<0 0 0 0 -2147478635 >> exception_is_raised=False top=5 )
+current_object_arr = <<0 0 0 0 -2147478635 >>
+key = -2147478634
+is_contain_result = False
+
+@ test_QS_STACK_1_is_contain_3
+current_object = QS_STACK_1 (arr=<<0 0 0 0 0 -2147478635 >> exception_is_raised=False top=6 )
+current_object_arr = <<0 0 0 0 0 -2147478635 >>
+key = -2147478636
+is_contain_result = False
+
+@ test_QS_STACK_1_is_contain_4
+current_object = QS_STACK_1 (arr=<<0 >> exception_is_raised=False top=1 )
+current_object_arr = <<0 >>
+key = 0
+is_contain_result = True
+
+@ test_QS_STACK_1_is_contain_5
+current_object = QS_STACK_1 (arr=<<0 >> exception_is_raised=False top=1 )
+current_object_arr = <<0 >>
+key = 0
+is_contain_result = True
+
+@ test_QS_STACK_1_is_contain_6
+current_object = QS_STACK_1 (arr=<<0 0 -2147478635 >> exception_is_raised=False top=3 )
+current_object_arr = <<0 0 -2147478635 >>
+key = -2147478634
+is_contain_result = False
+
+@ test_QS_STACK_1_size_1
+current_object = QS_STACK_1 (arr=<<>> exception_is_raised=False top=0 )
+current_object_arr = <<>>
+size_result = 0

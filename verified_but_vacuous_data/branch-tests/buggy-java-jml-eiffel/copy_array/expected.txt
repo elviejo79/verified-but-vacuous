@@ -1,0 +1,63 @@
+
+@ test_COPY_ARRAY_1_copy_array_1
+current_object = COPY_ARRAY_1 ()
+a_arr_1 = <<0 -2147475424 >>
+a_arr_2 = <<0 -2147475424 0 >>
+a_begin = 2
+a_end = 3
+
+@ test_COPY_ARRAY_1_copy_array_2
+current_object = COPY_ARRAY_1 ()
+a_arr_1 = <<0 0 0 -2147475424 -2147475424 -2147475424 -2147475424 -2147475424 >>
+a_arr_2 = <<0 0 0 -2147475424 -2147475424 -2147475424 -2147475424 -2147475424 >>
+a_begin = 4
+a_end = 7
+
+@ test_COPY_ARRAY_1_copy_array_3
+current_object = COPY_ARRAY_1 ()
+a_arr_1 = <<0 0 -2147475424 -2147475424 >>
+a_arr_2 = <<0 0 -2147475424 -2147475424 0 >>
+a_begin = 3
+a_end = 5
+
+@ test_COPY_ARRAY_1_copy_array_4
+current_object = COPY_ARRAY_1 ()
+a_arr_1 = <<-2147475424 -2147475424 >>
+a_arr_2 = <<-2147475424 -2147475424 >>
+a_begin = 1
+a_end = 3
+
+@ test_COPY_ARRAY_1_copy_array_5
+current_object = COPY_ARRAY_1 ()
+a_arr_1 = <<0 0 -2147475424 -2147475424 >>
+a_arr_2 = <<0 0 -2147475424 -2147475424 >>
+a_begin = 3
+a_end = 5
+
+@ test_COPY_ARRAY_1_copy_array_6
+current_object = COPY_ARRAY_1 ()
+a_arr_1 = <<0 0 -2147475424 -2147475424 >>
+a_arr_2 = <<0 0 -2147475424 -2147475424 0 0 >>
+a_begin = 3
+a_end = 5
+
+@ test_COPY_ARRAY_1_copy_array_7
+current_object = COPY_ARRAY_1 ()
+a_arr_1 = <<0 0 -2147475424 -2147475424 >>
+a_arr_2 = <<0 0 -2147475424 -2147475424 >>
+a_begin = 3
+a_end = 5
+
+@ test_COPY_ARRAY_1_copy_array_8
+current_object = COPY_ARRAY_1 ()
+a_arr_1 = <<-2147475424 -2147475424 -2147475424 -2147475424 -2147475424 >>
+a_arr_2 = <<-2147475424 -2147475424 -2147475424 0 0 >>
+a_begin = 1
+a_end = 4
+
+@ test_COPY_ARRAY_1_copy_array_9
+current_object = COPY_ARRAY_1 ()
+a_arr_1 = <<0 -2147475424 -2147475424 >>
+a_arr_2 = <<0 -2147475424 -2147475424 >>
+a_begin = 2
+a_end = 4

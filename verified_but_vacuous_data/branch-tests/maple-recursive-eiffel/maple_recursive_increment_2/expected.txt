@@ -1,0 +1,8 @@
+
+@ test_MAPLE_RECURSIVE_INCREMENT_2_increment_1
+current_object = MAPLE_RECURSIVE_INCREMENT_2 ()
+n = 0
+increment_result = 0
+
+@ test_MAPLE_RECURSIVE_INCREMENT_2_increment_2
+EXCEPTION OPERATING_SYSTEM_SIGNAL_FAILURE Operating system signal.: Segmentation fault

@@ -1,0 +1,26 @@
+
+@ test_PRIME_CHECK_1_div_1
+current_object = PRIME_CHECK_1 ()
+n = -2147468317
+d = -1
+div_result = 0
+
+@ test_PRIME_CHECK_1_is_prime_1
+current_object = PRIME_CHECK_1 ()
+a = 4
+is_prime_result = False
+
+@ test_PRIME_CHECK_1_is_prime_2
+current_object = PRIME_CHECK_1 ()
+a = 5
+is_prime_result = True
+
+@ test_PRIME_CHECK_1_is_prime_3
+current_object = PRIME_CHECK_1 ()
+a = 15
+is_prime_result = False
+
+@ test_PRIME_CHECK_1_is_prime_4
+current_object = PRIME_CHECK_1 ()
+a = 15
+is_prime_result = False

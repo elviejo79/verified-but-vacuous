@@ -1,0 +1,30 @@
+
+@ test_ABSOLUTE_1_absolute_short_1
+current_object = ABSOLUTE_1 ()
+num = 100
+absolute_short_result = 100
+
+@ test_ABSOLUTE_1_absolute_short_2
+current_object = ABSOLUTE_1 ()
+num = -1
+absolute_short_result = 1
+
+@ test_ABSOLUTE_1_absolute_int_1
+current_object = ABSOLUTE_1 ()
+num = 100
+absolute_int_result = 100
+
+@ test_ABSOLUTE_1_absolute_int_2
+current_object = ABSOLUTE_1 ()
+num = -1
+absolute_int_result = 1
+
+@ test_ABSOLUTE_1_absolute_long_1
+current_object = ABSOLUTE_1 ()
+num = 100
+absolute_long_result = 100
+
+@ test_ABSOLUTE_1_absolute_long_2
+current_object = ABSOLUTE_1 ()
+num = -1
+absolute_long_result = 1

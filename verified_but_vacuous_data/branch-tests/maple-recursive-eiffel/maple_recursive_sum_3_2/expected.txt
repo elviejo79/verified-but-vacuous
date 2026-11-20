@@ -1,0 +1,7 @@
+
+@ test_MAPLE_RECURSIVE_SUM_3_2_sum_1
+current_object = MAPLE_RECURSIVE_SUM_3_2 ()
+a_x = -2147483548
+a_y = -2147468317
+a_z = -2147483439
+sum_result = -2147468008

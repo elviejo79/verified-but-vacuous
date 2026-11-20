@@ -1,0 +1,10 @@
+
+@ test_MAPLE_RECURSIVE_CONSEQ_4_sum_1
+current_object = MAPLE_RECURSIVE_CONSEQ_4 ()
+n = 0
+sum_result = 0
+
+@ test_MAPLE_RECURSIVE_CONSEQ_4_sum_2
+current_object = MAPLE_RECURSIVE_CONSEQ_4 ()
+n = 1
+sum_result = 2

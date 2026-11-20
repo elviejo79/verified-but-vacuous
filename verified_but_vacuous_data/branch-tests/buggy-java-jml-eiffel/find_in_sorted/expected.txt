@@ -1,0 +1,23 @@
+
+@ test_FIND_IN_SORTED_1_binary_search_1
+current_object = FIND_IN_SORTED_1 ()
+a_arr = <<>>
+a_x = -2147468317
+a_start = 1
+a_end = 1
+binary_search_result = 0
+
+@ test_FIND_IN_SORTED_1_binary_search_2
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: a_arr_sorted
+
+@ test_FIND_IN_SORTED_1_binary_search_3
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: a_arr_sorted
+
+@ test_FIND_IN_SORTED_1_binary_search_4
+EXCEPTION PRECONDITION_VIOLATION Precondition violated.: a_arr_sorted
+
+@ test_FIND_IN_SORTED_1_find_in_sorted_1
+current_object = FIND_IN_SORTED_1 ()
+a_arr = <<0 >>
+a_x = -2147468317
+find_in_sorted_result = 0

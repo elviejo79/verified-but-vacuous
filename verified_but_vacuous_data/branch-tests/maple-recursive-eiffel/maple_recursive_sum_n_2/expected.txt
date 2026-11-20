@@ -1,0 +1,10 @@
+
+@ test_MAPLE_RECURSIVE_SUM_N_2_sum_1
+current_object = MAPLE_RECURSIVE_SUM_N_2 ()
+a_n = 0
+sum_result = 0
+
+@ test_MAPLE_RECURSIVE_SUM_N_2_sum_2
+current_object = MAPLE_RECURSIVE_SUM_N_2 ()
+a_n = 1
+sum_result = 1

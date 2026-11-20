@@ -1,0 +1,20 @@
+
+@ test_SMALLEST_1_smallest_1
+current_object = SMALLEST_1 ()
+a = <<>>
+smallest_result = -1
+
+@ test_SMALLEST_1_smallest_2
+current_object = SMALLEST_1 ()
+a = <<0 >>
+smallest_result = 1
+
+@ test_SMALLEST_1_smallest_3
+current_object = SMALLEST_1 ()
+a = <<0 0 0 >>
+smallest_result = 1
+
+@ test_SMALLEST_1_smallest_4
+current_object = SMALLEST_1 ()
+a = <<0 0 0 >>
+smallest_result = 1

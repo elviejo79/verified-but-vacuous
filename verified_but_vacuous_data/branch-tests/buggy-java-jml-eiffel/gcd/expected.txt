@@ -1,0 +1,66 @@
+
+@ test_GCD_1_div_1
+current_object = GCD_1 ()
+n = -2147483548
+d = -1
+div_result = 0
+
+@ test_GCD_1_divides_both_1
+current_object = GCD_1 ()
+d = -1
+n1 = -2147483548
+n2 = -2147468317
+divides_both_result = True
+
+@ test_GCD_1_abs_1
+current_object = GCD_1 ()
+num = -2147468317
+abs_result = 2147468317
+
+@ test_GCD_1_min_1
+current_object = GCD_1 ()
+num_1 = -2147468317
+num_2 = -2147483439
+min_result = 2147468317
+
+@ test_GCD_1_max_1
+current_object = GCD_1 ()
+num_1 = -2147468317
+num_2 = -2147483439
+max_result = 2147483439
+
+@ test_GCD_1_gcd_1
+current_object = GCD_1 ()
+arg_num1 = 0
+arg_num2 = 0
+gcd_result = -1
+
+@ test_GCD_1_gcd_2
+current_object = GCD_1 ()
+arg_num1 = -1
+arg_num2 = 0
+gcd_result = 1
+
+@ test_GCD_1_gcd_3
+current_object = GCD_1 ()
+arg_num1 = 0
+arg_num2 = -4
+gcd_result = 4
+
+@ test_GCD_1_gcd_4
+current_object = GCD_1 ()
+arg_num1 = -3
+arg_num2 = 2
+gcd_result = 1
+
+@ test_GCD_1_gcd_5
+current_object = GCD_1 ()
+arg_num1 = -2147483647
+arg_num2 = 1
+gcd_result = 1
+
+@ test_GCD_1_gcd_6
+current_object = GCD_1 ()
+arg_num1 = 16
+arg_num2 = -66
+gcd_result = 2

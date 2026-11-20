@@ -1,0 +1,7 @@
+
+@ test_CALCULATOR_1_calculate_1
+current_object = CALCULATOR_1 ()
+a_num1 = -2147468317
+a_num2 = 1
+a_operator = %
+calculate_result = 0

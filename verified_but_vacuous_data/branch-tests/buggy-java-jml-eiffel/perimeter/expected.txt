@@ -1,0 +1,47 @@
+
+@ test_PERIMETER_1_square_1
+current_object = PERIMETER_1 ()
+a_x = 1
+square_result = 4
+
+@ test_PERIMETER_1_pentagon_1
+current_object = PERIMETER_1 ()
+a_x = 1
+pentagon_result = 5
+
+@ test_PERIMETER_1_hexagon_1
+current_object = PERIMETER_1 ()
+a_x = 1
+hexagon_result = 6
+
+@ test_PERIMETER_1_rectangle_1
+current_object = PERIMETER_1 ()
+a_x = 1
+a_y = 101
+rectangle_result = 204
+
+@ test_PERIMETER_1_triangle_1
+current_object = PERIMETER_1 ()
+a_x = 1
+a_y = 101
+a_z = 15332
+triangle_result = 15434
+
+@ test_PERIMETER_1_trapezium_1
+current_object = PERIMETER_1 ()
+a_w = 1
+a_x = 101
+a_y = 15332
+a_z = 210
+trapezium_result = 15644
+
+@ test_PERIMETER_DRIVER_1_driver_1
+current_object = PERIMETER_DRIVER_1 ()
+a_select = 4
+a_w = 1
+a_x = 15332
+a_y = 210
+a_z = 889
+a_short = 8225
+a_long = 20870
+driver_result = 15543

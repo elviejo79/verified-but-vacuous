@@ -1,0 +1,50 @@
+
+@ test_COMBINATION_PERMUTATION_1_fac_1
+current_object = COMBINATION_PERMUTATION_1 ()
+fac_result = FACTORIAL_1 ()
+
+@ test_COMBINATION_PERMUTATION_1_combination_1
+current_object = COMBINATION_PERMUTATION_1 ()
+n = 16
+r = 14
+combination_result = 120
+
+@ test_COMBINATION_PERMUTATION_1_permutation_1
+current_object = COMBINATION_PERMUTATION_1 ()
+n = 16
+r = 14
+permutation_result = 10461394944000
+
+@ test_COMBINATION_PERMUTATION_1_select_either_1
+current_object = COMBINATION_PERMUTATION_1 ()
+n = 0
+r = 0
+flag = True
+select_either_result = 1
+
+@ test_COMBINATION_PERMUTATION_1_select_either_2
+current_object = COMBINATION_PERMUTATION_1 ()
+n = 0
+r = 0
+flag = False
+select_either_result = 1
+
+@ test_FACTORIAL_1_factorial_loop_1
+current_object = FACTORIAL_1 ()
+n = 1
+factorial_loop_result = 1
+
+@ test_FACTORIAL_1_factorial_loop_2
+current_object = FACTORIAL_1 ()
+n = 3
+factorial_loop_result = 6
+
+@ test_FACTORIAL_1_factorial_rec_1
+current_object = FACTORIAL_1 ()
+n = 0
+factorial_rec_result = 1
+
+@ test_FACTORIAL_1_factorial_rec_2
+current_object = FACTORIAL_1 ()
+n = 2
+factorial_rec_result = 2

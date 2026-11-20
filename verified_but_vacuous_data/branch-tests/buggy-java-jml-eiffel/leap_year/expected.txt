@@ -1,0 +1,20 @@
+
+@ test_LEAP_YEAR_1_is_leap_year_1
+current_object = LEAP_YEAR_1 ()
+year = 400
+is_leap_year_result = True
+
+@ test_LEAP_YEAR_1_is_leap_year_2
+current_object = LEAP_YEAR_1 ()
+year = 100
+is_leap_year_result = False
+
+@ test_LEAP_YEAR_1_is_leap_year_3
+current_object = LEAP_YEAR_1 ()
+year = 60
+is_leap_year_result = True
+
+@ test_LEAP_YEAR_1_is_leap_year_4
+current_object = LEAP_YEAR_1 ()
+year = 3
+is_leap_year_result = False

@@ -233,3 +233,71 @@ The bugs that were complete are not run again.
 The option =--checkpoint=turn:1= is for the task =verified_but_vacuous=: with it, a bug that was interrupted continues at its round, and the answers that the model already gave are not asked again.
 The script starts every run with the same option; a resume without it starts each interrupted bug again.
 =dataset_check= has no rounds, so for it the option changes nothing.
+
+* The workflow, as a diagram
+
+The diagram shows every step that checks or tests a class, in the order of a study.
+Only the repair run asks a model; the other steps cost nothing.
+
+#+begin_src mermaid
+sequenceDiagram
+    autonumber
+    participant D as Datasets<br/>(buggy and correct classes)
+    participant R as Runner<br/>(Inspect AI task)
+    participant M as Model
+    participant AP as AutoProof
+    participant H as Test harness<br/>(ec + RUNNER)
+    participant L as Log (.eval)
+    participant A as Analysis<br/>(analysis.org)
+
+    Note over D,L: Check of the datasets, task dataset_check (free)
+    D->>R: every bug and its correct version
+    R->>AP: verify the buggy classes as they are
+    AP-->>R: rejected, verified, no result, or compile error
+    R->>AP: verify the correct version
+    AP-->>R: verified or not
+    R->>L: one record per bug
+    L->>D: config/excluded_bugs.tsv: the bugs that the repair run leaves out
+
+    Note over D,AP: Repair run, one bug at a time (paid)
+    D->>R: buggy classes, comments removed
+    R->>AP: verify buggy classes
+    AP-->>R: failed proofs with counterexample states
+    loop at most 10 rounds
+        R->>M: classes + AutoProof output<br/>(contract rule stated or omitted)
+        M-->>R: corrected classes, or CONTRACT ERROR report
+        R->>AP: verify the answer
+        AP-->>R: verified, or failed proofs
+    end
+    Note over R,AP: Surface A: AutoProof verifies the answer
+    R->>AP: flat-short form of buggy classes and of answer
+    AP-->>R: interfaces with contracts
+    Note over R,AP: Surface B: the two forms are equal
+    R->>L: rounds, last answer, scores A and B, solved
+
+    Note over D,H: Test generation, once per correct version (free)
+    D->>AP: correct version<br/>-branchtests -autounroll -unrolldepth 2
+    AP-->>D: failed_tests.e, one test per branch (Proof2Test)
+    D->>H: correct version + tests, every contract monitored
+    H-->>D: invalid.txt: tests whose input violates<br/>a precondition or an invariant
+    D->>H: correct version + tests, preconditions monitored
+    H-->>D: expected.txt: what each test prints
+
+    Note over D,L: Surface C, added to a complete log (free)
+    L->>R: answers verified with contracts kept
+    alt answer has the text of the correct version
+        R->>L: same_text, no test run
+    else
+        R->>H: answer + usable tests
+        H-->>R: what each test prints
+        R->>L: same, different, or not tested
+    end
+
+    Note over D,H: Calibration of the tests (free)
+    D->>H: buggy classes + usable tests
+    H-->>D: tests_on_bugs.csv: bugs found, not found
+
+    L->>A: attempts.csv, dataset_bugs.csv
+    D->>A: test tables
+    A->>A: tables, intervals, figures
+#+end_src

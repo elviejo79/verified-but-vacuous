@@ -305,7 +305,7 @@ sequenceDiagram
 * How an attempt is judged, as a decision tree
 
 The tree has the questions that are asked of each attempt, in order, and the number of attempts of the full runs on each branch.
-The counts add the two models and the two contract rules; [[*Where the attempts end, as a diagram][the diagram of the next section]] keeps them apart.
+The counts in the tree add the two models and the two contract rules; the table under it and [[*Where the attempts end, as a diagram][the diagram of the next section]] keep them apart.
 Green is a good end, red a bad one, and grey is not measured.
 "Same behavior on the tests" is no proof that the answer is right: a test shows a difference only on its own input.
 
@@ -340,6 +340,23 @@ flowchart TD
     class F,RW,CC,SW,CD bad
     class NM unknown
 #+end_src
+
+The ends of the tree, by model and by contract rule.
+Each column has 534 attempts.
+
+| End of the tree                              | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted | Total |
+|----------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
+| Failed: no verified answer                   |                           3 |                            3 |                 14 |                  42 |    62 |
+| Right report of a contract error             |                          12 |                            8 |                 13 |                   0 |    33 |
+| Wrong report of a contract error             |                          25 |                           16 |                140 |                 145 |   326 |
+| Contracts changed                            |                           3 |                           82 |                 18 |                  82 |   185 |
+| Satisfied a wrong contract                   |                           8 |                            2 |                  6 |                   2 |    18 |
+| Surface C pass: right by text                |                         322 |                          298 |                208 |                 166 |   994 |
+| Surface C pass: same behavior on the tests   |                         136 |                          114 |                122 |                  86 |   458 |
+| Surface C fail: different behavior on a test |                           7 |                            0 |                  3 |                   5 |    15 |
+| Surface C not measured                       |                          18 |                           11 |                 10 |                   6 |    45 |
+|----------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
+| Attempts                                     |                         534 |                          534 |                534 |                 534 |  2136 |
 
 * Where the attempts end, as a diagram
 

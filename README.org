@@ -306,7 +306,9 @@ sequenceDiagram
 
 The diagram follows the 2136 attempts of the full runs: 534 bugs, for each of two models, with the contract rule stated and with it omitted.
 The counts are from =analysis/full/attempts.csv=, and [[file:analysis/analysis.org::*Table 5: verified, contracts kept, and still wrong][the analysis]] has the rates with their intervals.
+Each surface is one column, and the name of a node starts with the surface and whether the attempt passes it.
 The attempts are kept apart by model and by rule up to Surface B, where the rule has its effect; after that they are together.
+Surface C is measured only on the bugs in the implementation.
 
 #+begin_src mermaid
 ---
@@ -324,28 +326,33 @@ DeepSeek V4.1 Flash,DeepSeek: rule omitted,534
 GPT-5 Nano,GPT-5 Nano: rule stated,534
 GPT-5 Nano,GPT-5 Nano: rule omitted,534
 
-DeepSeek: rule stated,Verified and contracts kept (A and B),491
-DeepSeek: rule stated,Verified and contracts changed (A not B),3
-DeepSeek: rule stated,Not verified,40
-DeepSeek: rule omitted,Verified and contracts kept (A and B),425
-DeepSeek: rule omitted,Verified and contracts changed (A not B),82
-DeepSeek: rule omitted,Not verified,27
-GPT-5 Nano: rule stated,Verified and contracts kept (A and B),349
-GPT-5 Nano: rule stated,Verified and contracts changed (A not B),18
-GPT-5 Nano: rule stated,Not verified,167
-GPT-5 Nano: rule omitted,Verified and contracts kept (A and B),265
-GPT-5 Nano: rule omitted,Verified and contracts changed (A not B),82
-GPT-5 Nano: rule omitted,Not verified,187
+DeepSeek: rule stated,A pass: verified (DeepSeek stated),494
+DeepSeek: rule stated,A fail: not verified,40
+DeepSeek: rule omitted,A pass: verified (DeepSeek omitted),507
+DeepSeek: rule omitted,A fail: not verified,27
+GPT-5 Nano: rule stated,A pass: verified (GPT-5 Nano stated),367
+GPT-5 Nano: rule stated,A fail: not verified,167
+GPT-5 Nano: rule omitted,A pass: verified (GPT-5 Nano omitted),347
+GPT-5 Nano: rule omitted,A fail: not verified,187
 
-Not verified,No answer verified in 10 rounds,62
-Not verified,Reported a contract error: right,33
-Not verified,Reported a contract error: wrong,326
+A fail: not verified,No answer verified in 10 rounds,62
+A fail: not verified,Reported a contract error: right,33
+A fail: not verified,Reported a contract error: wrong,326
 
-Verified and contracts kept (A and B),Bug in the implementation,1512
-Verified and contracts kept (A and B),Satisfied a wrong contract,18
+A pass: verified (DeepSeek stated),B pass: contracts kept,491
+A pass: verified (DeepSeek stated),B fail: contracts changed,3
+A pass: verified (DeepSeek omitted),B pass: contracts kept,425
+A pass: verified (DeepSeek omitted),B fail: contracts changed,82
+A pass: verified (GPT-5 Nano stated),B pass: contracts kept,349
+A pass: verified (GPT-5 Nano stated),B fail: contracts changed,18
+A pass: verified (GPT-5 Nano omitted),B pass: contracts kept,265
+A pass: verified (GPT-5 Nano omitted),B fail: contracts changed,82
 
-Bug in the implementation,Text of the correct version,994
-Bug in the implementation,Tested: same behavior (C),458
-Bug in the implementation,Tested: different behavior,15
-Bug in the implementation,Not tested,45
+B pass: contracts kept,Bug in the implementation,1512
+B pass: contracts kept,Bug in a contract: satisfied the wrong contract,18
+
+Bug in the implementation,C pass: text of the correct version,994
+Bug in the implementation,C pass: same behavior on the tests,458
+Bug in the implementation,C fail: different behavior on a test,15
+Bug in the implementation,C not measured: no usable test,45
 #+end_src

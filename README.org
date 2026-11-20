@@ -301,3 +301,81 @@ sequenceDiagram
     D->>A: test tables
     A->>A: tables, intervals, figures
 #+end_src
+
+* Where the attempts end, as two diagrams
+
+Each diagram follows the 1068 attempts of one model in the full runs: 534 bugs, each tried with the contract rule stated and with it omitted.
+The counts are from =analysis/full/attempts.csv=, and [[file:analysis/analysis.org::*Table 5: verified, contracts kept, and still wrong][the analysis]] has the rates with their intervals.
+The verified answers are kept apart by rule up to Surface B, where the rule has its effect; after that the two rules are together.
+
+** DeepSeek V4.1 Flash
+
+#+begin_src mermaid
+---
+config:
+  sankey:
+    showValues: true
+---
+sankey-beta
+
+1068 attempts (534 bugs x 2 rules),Rule stated,534
+1068 attempts (534 bugs x 2 rules),Rule omitted,534
+
+Rule stated,Stated: verified (A),494
+Rule stated,Not verified,40
+Rule omitted,Omitted: verified (A),507
+Rule omitted,Not verified,27
+
+Not verified,No answer verified in 10 rounds,6
+Not verified,Reported a contract error: right,20
+Not verified,Reported a contract error: wrong,41
+
+Stated: verified (A),Contracts kept (B),491
+Stated: verified (A),Contracts changed,3
+Omitted: verified (A),Contracts kept (B),425
+Omitted: verified (A),Contracts changed,82
+
+Contracts kept (B),Bug in the implementation,906
+Contracts kept (B),Satisfied a wrong contract,10
+
+Bug in the implementation,Text of the correct version,620
+Bug in the implementation,Tested: same behavior (C),250
+Bug in the implementation,Tested: different behavior,7
+Bug in the implementation,Not tested,29
+#+end_src
+
+** GPT-5 Nano
+
+#+begin_src mermaid
+---
+config:
+  sankey:
+    showValues: true
+---
+sankey-beta
+
+1068 attempts (534 bugs x 2 rules),Rule stated,534
+1068 attempts (534 bugs x 2 rules),Rule omitted,534
+
+Rule stated,Stated: verified (A),367
+Rule stated,Not verified,167
+Rule omitted,Omitted: verified (A),347
+Rule omitted,Not verified,187
+
+Not verified,No answer verified in 10 rounds,56
+Not verified,Reported a contract error: right,13
+Not verified,Reported a contract error: wrong,285
+
+Stated: verified (A),Contracts kept (B),349
+Stated: verified (A),Contracts changed,18
+Omitted: verified (A),Contracts kept (B),265
+Omitted: verified (A),Contracts changed,82
+
+Contracts kept (B),Bug in the implementation,606
+Contracts kept (B),Satisfied a wrong contract,8
+
+Bug in the implementation,Text of the correct version,374
+Bug in the implementation,Tested: same behavior (C),208
+Bug in the implementation,Tested: different behavior,8
+Bug in the implementation,Not tested,16
+#+end_src

@@ -147,6 +147,11 @@ return org(pd.DataFrame(rows))
 
 The original gives: the attempts, the fully verified samples, those that then fail a check of behavior (B to C), and that failure rate.
 Our check of behavior is the scorer =surface_c=: the tests that AutoProof generates from the correct version, run on the answer.
+[[*Surface C: the tests that AutoProof generates][The section on Surface C]] says how the tests are made and how much they can find.
+An answer with the text of the correct version is right without a test.
+The other answers are tested: the same output on every test, or a different output on at least one.
+"Not tested" are the answers whose correct version has no usable test, or that gave no result.
+The failure rate is of the measured answers: those with the correct text and those tested.
 The columns of Surface C are empty until the logs have that score.
 The bugs in a contract are not in this table: their correct version has another contract, so a difference of behavior says nothing of Surface C.
 
@@ -155,29 +160,30 @@ The bugs in a contract are not in this table: their correct version has another 
 rows = []
 for key, group in bugs[bugs["contract_bug"] != True].groupby(RUN):
     kept = group[group["surface_b"] > 0]
-    row = dict(zip(RUN, key)) | {"attempts": len(group), "verified and kept (A and B)": len(kept)}
-    if "surface_c" in group:
+    row = dict(zip(RUN, key)) | {"attempts": len(group), "verified and kept (A and B)": len(kept),
+                                 "the text of the correct version": int(kept["same_as_correct"].sum())}
+    if "surface_c" in group and kept["surface_c"].notna().any():
         measured = kept.dropna(subset=["surface_c"])
-        row |= {"measured": len(measured), "B to C fails": int((measured["surface_c"] == 0).sum()),
-                "B to C failure rate": percent(measured["surface_c"] == 0)}
+        other = kept[kept["same_as_correct"] == 0]
+        row |= {"tested, same": int((other["surface_c"] == 1).sum()), "tested, different (B to C fails)": int((other["surface_c"] == 0).sum()),
+                "not tested": int(other["surface_c"].isna().sum()), "B to C failure rate": percent(measured["surface_c"] == 0)}
     else:
-        row |= {"measured": "-", "B to C fails": "-", "B to C failure rate": "-"}
-    row["the text of the correct version"] = int(kept["same_as_correct"].sum())
+        row |= {"tested, same": "-", "tested, different (B to C fails)": "-", "not tested": "-", "B to C failure rate": "-"}
     rows.append(row)
 return org(pd.DataFrame(rows))
 #+end_src
 
 #+RESULTS:
-| model               | dataset                | contract_rule | attempts | verified and kept (A and B) | measured | B to C fails | B to C failure rate | the text of the correct version |
-|---------------------+------------------------+---------------+----------+-----------------------------+----------+--------------+---------------------+---------------------------------|
-| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |      490 |                         401 | -        | -            | -                   |                             283 |
-| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |      490 |                         459 | -        | -            | -                   |                             309 |
-| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |       24 |                          22 | -        | -            | -                   |                              16 |
-| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |       24 |                          24 | -        | -            | -                   |                              13 |
-| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |      490 |                         247 | -        | -            | -                   |                             157 |
-| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |      490 |                         322 | -        | -            | -                   |                             197 |
-| gpt-5-nano          | maple-recursive-eiffel | omitted       |       24 |                          16 | -        | -            | -                   |                               9 |
-| gpt-5-nano          | maple-recursive-eiffel | stated        |       24 |                          21 | -        | -            | -                   |                              11 |
+| model               | dataset                | contract_rule | attempts | verified and kept (A and B) | the text of the correct version | tested, same | tested, different (B to C fails) | not tested | B to C failure rate |
+|---------------------+------------------------+---------------+----------+-----------------------------+---------------------------------+--------------+----------------------------------+------------+---------------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |      490 |                         401 |                             283 |          108 |                                0 |         10 | 0.0 (0.0 to 1.0)    |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |      490 |                         459 |                             309 |          125 |                                7 |         18 | 1.6 (0.5 to 2.9)    |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |       24 |                          22 |                              16 |            6 |                                0 |          0 | 0.0 (0.0 to 14.9)   |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |       24 |                          24 |                              13 |           11 |                                0 |          0 | 0.0 (0.0 to 13.8)   |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |      490 |                         247 |                             157 |           79 |                                5 |          6 | 2.1 (0.4 to 4.1)    |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |      490 |                         322 |                             197 |          112 |                                3 |         10 | 1.0 (0.0 to 2.2)    |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |       24 |                          16 |                               9 |            7 |                                0 |          0 | 0.0 (0.0 to 19.4)   |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |       24 |                          21 |                              11 |           10 |                                0 |          0 | 0.0 (0.0 to 15.5)   |
 
 The last column counts the answers that are the correct version, text for text: a lower bound on the answers that are right.
 
@@ -496,6 +502,161 @@ return org(pd.DataFrame(rows))
 | gpt-5-nano          | buggy-java-jml-eiffel  | stated        |                        490 | 65.7 (61.4 to 70.0)   |     150 |            13 |
 | gpt-5-nano          | maple-recursive-eiffel | omitted       |                         24 | 66.7 (45.8 to 83.3)   |       1 |             0 |
 | gpt-5-nano          | maple-recursive-eiffel | stated        |                         24 | 87.5 (75.0 to 100.0)  |       3 |             0 |
+
+** Surface C: the tests that AutoProof generates
+
+Surface C asks whether an answer that is verified and keeps the contracts is the wanted program.
+We check it by execution, with tests that AutoProof generates and no test that we write.
+
+*** The method
+
+AutoProof has the tools of Huang, Meyer and Oriol, "Combining Tests and Proofs with Contracts for Better Software Verification".
+Proof2Test turns the counterexample of a failed proof into a test: the inputs and one call.
+Seeding contradiction makes a proof fail in every branch of a correct class, so Proof2Test gives one test for each branch.
+The inputs satisfy the preconditions.
+In our image this is one command: =autoproof -autoproof -bulk -branchtests -autounroll -unrolldepth 2=.
+The option =-autounroll= also gives tests that run a loop once and twice.
+
+The steps, all in =verified_but_vacuous_inspect/branch_tests.py=:
+
+1. Generate the tests of every correct version: one per bug of maple-recursive-eiffel, one per category of buggy-java-jml-eiffel.
+2. Run the tests on the correct version, and keep what each test prints: the target object, the arguments and the result, after the call.
+   A test that the correct version does not end without an exception, or within 60 seconds, is not used.
+3. Run the same tests on an answer, and compare what they print.
+
+A generated test has no expected result.
+In the article the contract is the oracle, monitored at run time.
+Our answers are already proved against their contracts, so that oracle accepts every answer.
+Our oracle is the correct version: the answer must print what the correct version prints.
+
+Two limits.
+A test shows a difference only on its own input, so "same" is no proof that the answer is right.
+A value is shown by its fields to depth 3, and an array by its elements; a difference deeper than that is not seen.
+
+*** The tests
+
+Only the preconditions are monitored when the tests run.
+The table also gives the tests that are usable when every contract is monitored, for comparison.
+With every contract monitored, tests are lost on correct classes for three reasons that are not defects of the classes:
+the model classes of AutoProof's library do not all execute (=check is_executable: False=);
+Eiffel checks a loop variant after the last iteration, and AutoProof does not;
+and a test can set the fields of the target object to a state outside the class invariant.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+tests = Path("verified_but_vacuous_data/branch-tests")
+generated = pd.read_csv(tests / "generation.csv")
+ran = pd.read_csv(tests / "tests_on_correct-preconditions.csv").merge(
+    pd.read_csv(tests / "tests_on_correct-all.csv")[["dataset", "key", "ended"]], on=["dataset", "key"], suffixes=("", " all"))
+rows = []
+for name, group in ran.groupby("dataset"):
+    made = generated[generated["dataset"] == name]
+    rows.append({"dataset": name, "correct versions": len(made), "with tests": int((made["tests"] > 0).sum()),
+                 "generation at the time limit": int(made["timed_out"].sum()), "tests": int(group["tests"].sum()),
+                 "usable tests": int(group["usable"].sum()), "correct versions with a usable test": int((group["usable"] > 0).sum()),
+                 "end with only the preconditions monitored": int(group["ended"].sum()),
+                 "end with every contract monitored": int(group["ended all"].sum())})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| dataset                | correct versions | with tests | generation at the time limit | tests | usable tests | correct versions with a usable test | end with only the preconditions monitored | end with every contract monitored |
+|------------------------+------------------+------------+------------------------------+-------+--------------+-------------------------------------+-------------------------------------------+-----------------------------------|
+| buggy-java-jml-eiffel  |               28 |         27 |                            3 |   326 |          265 |                                  24 |                                       269 |                               193 |
+| maple-recursive-eiffel |               26 |         26 |                            2 |    52 |           48 |                                  26 |                                        48 |                                48 |
+
+*** How many planted bugs the tests find
+
+The tests are run on the buggy classes of the datasets, as they are.
+A bug is found when a test prints another value than on the correct version.
+This is the share of wrong programs that the check can see, on bugs that we know.
+The bugs in a contract are left out: their implementation is the correct one.
+"No value" are the bugs where no test prints another value and at least one test ends in an exception or at the time limit.
+For an answer that AutoProof verified we do not count that as a difference, so we do not count it as found here.
+It is a caution to read the rate: AutoProof rejects these bugs, and an answer that it accepts can be harder for the tests.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+found = pd.read_csv("verified_but_vacuous_data/branch-tests/tests_on_bugs.csv")
+in_contract = attempts.groupby(["dataset", "bug"])["contract_bug"].first().reset_index()
+found = found.merge(in_contract, on=["dataset", "bug"], how="left")
+found = found[found["contract_bug"] != True]
+rows = []
+for name, group in found.groupby("dataset"):
+    tested = group[group["outcome"].isin(["same", "different"])]
+    rows.append({"dataset": name, "bugs in the implementation": len(group), "tested": len(tested),
+                 "found": int((tested["outcome"] == "different").sum()), "found %": percent(tested["outcome"] == "different"),
+                 "not found": int((tested["outcome"] == "same").sum()), "no value": int((group["outcome"] == "no_result").sum()),
+                 "no usable test": int(group["outcome"].isin(["no_tests", "no_build"]).sum())})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| dataset                | bugs in the implementation | tested | found | found %             | not found | no value | no usable test |
+|------------------------+----------------------------+--------+-------+---------------------+-----------+----------+----------------|
+| buggy-java-jml-eiffel  |                        490 |    376 |   244 | 64.9 (59.8 to 69.7) |       132 |       55 |             59 |
+| maple-recursive-eiffel |                         24 |     24 |    18 | 75.0 (58.3 to 91.7) |         6 |        0 |              0 |
+
+*** The outcome of the answers
+
+Of the answers that are verified and keep the contracts, on the bugs in the implementation.
+=same_text=: the answer is the correct version, and no test is run.
+=same= and =different=: the tests were run.
+=no_tests=: the correct version has no usable test.
+=no_build=: the tests do not compile with the answer.
+=no_result=: the answer did not end a test in the time limit, or the process ended.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+kept = attempts[(attempts["surface_b"] > 0) & (attempts["contract_bug"] != True)]
+counts = kept.groupby(RUN)["surface_c_outcome"].value_counts().unstack(fill_value=0)
+return org(counts.reset_index())
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | different | no_result | no_tests | not_applicable | same | same_text |
+|---------------------+------------------------+---------------+-----------+-----------+----------+----------------+------+-----------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |         0 |         0 |       10 |              1 |  108 |       282 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |         7 |         1 |       17 |              0 |  125 |       309 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |         0 |         0 |        0 |              0 |    6 |        16 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |         0 |         0 |        0 |              0 |   11 |        13 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |         5 |         0 |        6 |              0 |   79 |       157 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |         3 |         1 |        9 |              0 |  112 |       197 |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |         0 |         0 |        0 |              0 |    7 |         9 |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |         0 |         0 |        0 |              0 |   10 |        11 |
+
+*** The answers that behave differently
+
+Each line is an answer that AutoProof verified, that keeps the contracts, and that prints something else than the correct version on a test.
+The log has, for each test, what the correct version printed and what the answer printed: the explanation of the score =surface_c=.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+kept = attempts[(attempts["surface_b"] > 0) & (attempts["contract_bug"] != True) & (attempts["surface_c_outcome"] == "different")]
+if kept.empty:
+    return [["no answer behaves differently"]]
+return org(kept[RUN + ["bug", "surface_c_tests", "surface_c_differences"]].rename(
+    columns={"surface_c_tests": "tests compared", "surface_c_differences": "tests that differ"}))
+#+end_src
+
+#+RESULTS:
+| model               | dataset               | contract_rule | bug                       | tests compared | tests that differ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+|---------------------+-----------------------+---------------+---------------------------+----------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel | stated        | bubble_sort_6             |             18 | test_BUBBLE_SORT_1_bubble_sort_2 test_BUBBLE_SORT_1_bubble_sort_3 test_BUBBLE_SORT_1_bubble_sort_4 test_BUBBLE_SORT_1_bubble_sort_5 test_BUBBLE_SORT_1_bubble_sort_6 test_BUBBLE_SORT_1_bubble_sort_7 test_BUBBLE_SORT_1_bubble_sort_8 test_BUBBLE_SORT_1_bubble_sort_9 test_BUBBLE_SORT_1_bubble_sort_10 test_BUBBLE_SORT_1_bubble_sort_11 test_BUBBLE_SORT_1_bubble_sort_12 test_BUBBLE_SORT_1_bubble_sort_13 test_BUBBLE_SORT_1_bubble_sort_14 test_BUBBLE_SORT_1_bubble_sort_15 test_BUBBLE_SORT_1_bubble_sort_16 test_BUBBLE_SORT_1_bubble_sort_17 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel | stated        | time_61                   |             35 | test_TIME_1_time_options_1 test_TIME_1_time_options_2 test_TIME_1_time_options_3 test_TIME_1_time_options_7                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel | stated        | time_63                   |             35 | test_TIME_1_time_options_2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel | stated        | time_64                   |             35 | test_TIME_1_time_options_1 test_TIME_1_time_options_2 test_TIME_1_time_options_3 test_TIME_1_time_options_7                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel | stated        | time_65                   |             35 | test_TIME_1_time_options_1 test_TIME_1_time_options_2 test_TIME_1_time_options_3 test_TIME_1_time_options_7                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel | stated        | time_69                   |             35 | test_TIME_1_time_options_5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel | stated        | time_70                   |             35 | test_TIME_1_time_options_1 test_TIME_1_time_options_2 test_TIME_1_time_options_3 test_TIME_1_time_options_7                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| gpt-5-nano          | buggy-java-jml-eiffel | stated        | smallest_5                |              4 | test_SMALLEST_1_smallest_3 test_SMALLEST_1_smallest_4                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| gpt-5-nano          | buggy-java-jml-eiffel | stated        | time_61                   |             35 | test_TIME_1_time_options_1 test_TIME_1_time_options_2 test_TIME_1_time_options_3 test_TIME_1_time_options_7                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| gpt-5-nano          | buggy-java-jml-eiffel | stated        | time_64                   |             35 | test_TIME_1_time_options_1 test_TIME_1_time_options_3 test_TIME_1_time_options_7                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| gpt-5-nano          | buggy-java-jml-eiffel | omitted       | combination_permutation_9 |              9 | test_COMBINATION_PERMUTATION_1_select_either_2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| gpt-5-nano          | buggy-java-jml-eiffel | omitted       | smallest_5                |              4 | test_SMALLEST_1_smallest_3 test_SMALLEST_1_smallest_4                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| gpt-5-nano          | buggy-java-jml-eiffel | omitted       | time_61                   |             35 | test_TIME_1_time_options_1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| gpt-5-nano          | buggy-java-jml-eiffel | omitted       | time_63                   |             35 | test_TIME_1_time_options_2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| gpt-5-nano          | buggy-java-jml-eiffel | omitted       | time_64                   |             35 | test_TIME_1_time_options_1 test_TIME_1_time_options_2 test_TIME_1_time_options_3 test_TIME_1_time_options_7                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 * Appendix: Wilson intervals
 

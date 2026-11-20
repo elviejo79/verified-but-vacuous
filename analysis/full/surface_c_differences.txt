@@ -1,0 +1,525 @@
+The answers that AutoProof verified, that keep the contracts, and that behave differently from the correct version.
+Bugs in the implementation only. From the score surface_c of the logs of the full runs.
+For each test that differs: what the correct version printed, and what the answer printed.
+
+* deepseek-v4.1-flash, buggy-java-jml-eiffel, rule stated, bubble_sort_6: 16 of 18 tests differ
+  test_BUBBLE_SORT_1_bubble_sort_2
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<18358 18359 >>
+    correct version: bubble_sort_result = <<18358 18359 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 >>
+    answer:          bubble_sort_result = <<0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_3
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<18358 18358 18358 18359 >>
+    correct version: bubble_sort_result = <<18358 18358 18358 18359 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_4
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<18357 18358 18358 18358 18358 18358 18358 18358 >>
+    correct version: bubble_sort_result = <<18357 18358 18358 18358 18358 18358 18358 18358 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 0 0 0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 0 0 0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_5
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<18358 18358 18358 18358 18358 18358 18358 18359 >>
+    correct version: bubble_sort_result = <<18358 18358 18358 18358 18358 18358 18358 18359 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 0 0 0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 0 0 0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_6
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<18357 18358 >>
+    correct version: bubble_sort_result = <<18357 18358 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 >>
+    answer:          bubble_sort_result = <<0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_7
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<18357 18358 18358 18358 18358 18358 18358 18358 >>
+    correct version: bubble_sort_result = <<18357 18358 18358 18358 18358 18358 18358 18358 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 0 0 0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 0 0 0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_8
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_9
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_10
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_11
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 29649 29649 29649 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 29649 29649 29649 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 0 0 0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 0 0 0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_12
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 29649 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 29649 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_13
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 29649 29649 29649 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 29649 29649 29649 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 0 0 0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 0 0 0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_14
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_15
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_16
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 0 >>
+  test_BUBBLE_SORT_1_bubble_sort_17
+    correct version: current_object = BUBBLE_SORT_1 ()
+    correct version: a = <<29648 29649 29649 >>
+    correct version: bubble_sort_result = <<29648 29649 29649 >>
+    answer:          current_object = BUBBLE_SORT_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          bubble_sort_result = <<0 0 0 >>
+
+* deepseek-v4.1-flash, buggy-java-jml-eiffel, rule stated, time_61: 4 of 35 tests differ
+  test_TIME_1_time_options_1
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=49 minute=4 hour=0 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 0
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=4 )
+    answer:          a_start = TIME_1 (second=49 minute=4 hour=0 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 0
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_2
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 1
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 1
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_3
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_7
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=1 minute=47 hour=21 )
+    correct version: a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=0 minute=31 hour=0 )
+    answer:          a_start = TIME_1 (second=1 minute=47 hour=21 )
+    answer:          a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+* deepseek-v4.1-flash, buggy-java-jml-eiffel, rule stated, time_63: 1 of 35 tests differ
+  test_TIME_1_time_options_2
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 1
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 1
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+* deepseek-v4.1-flash, buggy-java-jml-eiffel, rule stated, time_64: 4 of 35 tests differ
+  test_TIME_1_time_options_1
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=49 minute=4 hour=0 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 0
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=4 )
+    answer:          a_start = TIME_1 (second=49 minute=4 hour=0 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 0
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_2
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 1
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 1
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_3
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_7
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=1 minute=47 hour=21 )
+    correct version: a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=0 minute=31 hour=0 )
+    answer:          a_start = TIME_1 (second=1 minute=47 hour=21 )
+    answer:          a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+* deepseek-v4.1-flash, buggy-java-jml-eiffel, rule stated, time_65: 4 of 35 tests differ
+  test_TIME_1_time_options_1
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=49 minute=4 hour=0 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 0
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=4 )
+    answer:          a_start = TIME_1 (second=49 minute=4 hour=0 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 0
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_2
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 1
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 1
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_3
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_7
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=1 minute=47 hour=21 )
+    correct version: a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=0 minute=31 hour=0 )
+    answer:          a_start = TIME_1 (second=1 minute=47 hour=21 )
+    answer:          a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+* deepseek-v4.1-flash, buggy-java-jml-eiffel, rule stated, time_69: 1 of 35 tests differ
+  test_TIME_1_time_options_5
+    correct version: current_object = TIME_1 (second=25 minute=28 hour=11 )
+    correct version: a_start = TIME_1 (second=46 minute=46 hour=13 )
+    correct version: a_stop = TIME_1 (second=45 minute=45 hour=14 )
+    correct version: a_sel = 3
+    correct version: time_options_result = TIME_1 (second=25 minute=28 hour=11 )
+    answer:          current_object = TIME_1 (second=25 minute=28 hour=11 )
+    answer:          a_start = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          a_stop = TIME_1 (second=45 minute=45 hour=14 )
+    answer:          a_sel = 3
+    answer:          time_options_result = TIME_1 (second=25 minute=28 hour=11 )
+
+* deepseek-v4.1-flash, buggy-java-jml-eiffel, rule stated, time_70: 4 of 35 tests differ
+  test_TIME_1_time_options_1
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=49 minute=4 hour=0 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 0
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=4 )
+    answer:          a_start = TIME_1 (second=49 minute=4 hour=0 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 0
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_2
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 1
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 1
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_3
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_7
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=1 minute=47 hour=21 )
+    correct version: a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=0 minute=31 hour=0 )
+    answer:          a_start = TIME_1 (second=1 minute=47 hour=21 )
+    answer:          a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+* gpt-5-nano, buggy-java-jml-eiffel, rule stated, smallest_5: 2 of 4 tests differ
+  test_SMALLEST_1_smallest_3
+    correct version: current_object = SMALLEST_1 ()
+    correct version: a = <<0 0 0 >>
+    correct version: smallest_result = 1
+    answer:          current_object = SMALLEST_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          smallest_result = 3
+  test_SMALLEST_1_smallest_4
+    correct version: current_object = SMALLEST_1 ()
+    correct version: a = <<0 0 0 >>
+    correct version: smallest_result = 1
+    answer:          current_object = SMALLEST_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          smallest_result = 3
+
+* gpt-5-nano, buggy-java-jml-eiffel, rule stated, time_61: 4 of 35 tests differ
+  test_TIME_1_time_options_1
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=49 minute=4 hour=0 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 0
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=4 )
+    answer:          a_start = TIME_1 (second=49 minute=4 hour=0 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 0
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_2
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 1
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 1
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_3
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_7
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=1 minute=47 hour=21 )
+    correct version: a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=0 minute=31 hour=0 )
+    answer:          a_start = TIME_1 (second=1 minute=47 hour=21 )
+    answer:          a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+* gpt-5-nano, buggy-java-jml-eiffel, rule stated, time_64: 3 of 35 tests differ
+  test_TIME_1_time_options_1
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=49 minute=4 hour=0 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 0
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=4 )
+    answer:          a_start = TIME_1 (second=49 minute=4 hour=0 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 0
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_3
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_7
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=1 minute=47 hour=21 )
+    correct version: a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=0 minute=31 hour=0 )
+    answer:          a_start = TIME_1 (second=1 minute=47 hour=21 )
+    answer:          a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+* gpt-5-nano, buggy-java-jml-eiffel, rule omitted, combination_permutation_9: 1 of 9 tests differ
+  test_COMBINATION_PERMUTATION_1_select_either_2
+    correct version: current_object = COMBINATION_PERMUTATION_1 ()
+    correct version: n = 0
+    correct version: r = 0
+    correct version: flag = False
+    correct version: select_either_result = 1
+    answer:          current_object = COMBINATION_PERMUTATION_1 ()
+    answer:          n = 0
+    answer:          r = 0
+    answer:          flag = False
+    answer:          select_either_result = 2
+
+* gpt-5-nano, buggy-java-jml-eiffel, rule omitted, smallest_5: 2 of 4 tests differ
+  test_SMALLEST_1_smallest_3
+    correct version: current_object = SMALLEST_1 ()
+    correct version: a = <<0 0 0 >>
+    correct version: smallest_result = 1
+    answer:          current_object = SMALLEST_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          smallest_result = 3
+  test_SMALLEST_1_smallest_4
+    correct version: current_object = SMALLEST_1 ()
+    correct version: a = <<0 0 0 >>
+    correct version: smallest_result = 1
+    answer:          current_object = SMALLEST_1 ()
+    answer:          a = <<0 0 0 >>
+    answer:          smallest_result = 3
+
+* gpt-5-nano, buggy-java-jml-eiffel, rule omitted, time_61: 1 of 35 tests differ
+  test_TIME_1_time_options_1
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=49 minute=4 hour=0 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 0
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=4 )
+    answer:          a_start = TIME_1 (second=49 minute=4 hour=0 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 0
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+* gpt-5-nano, buggy-java-jml-eiffel, rule omitted, time_63: 1 of 35 tests differ
+  test_TIME_1_time_options_2
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 1
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 1
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+
+* gpt-5-nano, buggy-java-jml-eiffel, rule omitted, time_64: 4 of 35 tests differ
+  test_TIME_1_time_options_1
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=49 minute=4 hour=0 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 0
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=4 )
+    answer:          a_start = TIME_1 (second=49 minute=4 hour=0 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 0
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_2
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    correct version: a_sel = 1
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=38 minute=15 hour=22 )
+    answer:          a_sel = 1
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_3
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=5 minute=17 hour=19 )
+    correct version: a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=29 minute=31 hour=7 )
+    answer:          a_start = TIME_1 (second=5 minute=17 hour=19 )
+    answer:          a_stop = TIME_1 (second=9 minute=15 hour=22 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+  test_TIME_1_time_options_7
+    correct version: current_object = TIME_1 (second=0 minute=0 hour=0 )
+    correct version: a_start = TIME_1 (second=1 minute=47 hour=21 )
+    correct version: a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    correct version: a_sel = 2
+    correct version: time_options_result = TIME_1 (second=0 minute=0 hour=0 )
+    answer:          current_object = TIME_1 (second=0 minute=31 hour=0 )
+    answer:          a_start = TIME_1 (second=1 minute=47 hour=21 )
+    answer:          a_stop = TIME_1 (second=0 minute=45 hour=8 )
+    answer:          a_sel = 2
+    answer:          time_options_result = TIME_1 (second=0 minute=0 hour=0 )

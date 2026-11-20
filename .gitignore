@@ -5,3 +5,7 @@ __pycache__/
 .pytest_cache/
 # the checkpoints of a run are for resuming it; the .eval file is the record
 *.checkpoints/
+# the full run logs are published as a dataset, not kept in git; analysis/full/ holds what the tables need
+logs/full-*/
+# hard links for inspect view
+logs/view/

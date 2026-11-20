@@ -99,6 +99,11 @@ def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 # 1-based round at which the answer verified; none when it never did
                 "verified_at_round": len(rounds) if rounds and rounds[-1]["verified"] else np.nan,
                 "max_rounds": sample.store.get("max_rounds", len(rounds)),
+                # for the figures of the eiffel-tools paper: time and tokens of the attempt
+                "seconds": sample.total_time,
+                "input_tokens": sum(used.input_tokens for used in (sample.model_usage or {}).values()),
+                "output_tokens": sum(used.output_tokens for used in (sample.model_usage or {}).values()),
+                "reasoning_tokens": sum(used.reasoning_tokens or 0 for used in (sample.model_usage or {}).values()),
             }
             for model, used in (sample.model_usage or {}).items():
                 usage.append({"model": model, "dataset": args["dataset"], "bug": sample.id, "rounds": len(rounds),

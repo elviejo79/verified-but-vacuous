@@ -302,6 +302,45 @@ sequenceDiagram
     A->>A: tables, intervals, figures
 #+end_src
 
+* How an attempt is judged, as a decision tree
+
+The tree has the questions that are asked of each attempt, in order, and the number of attempts of the full runs on each branch.
+The counts add the two models and the two contract rules; [[*Where the attempts end, as a diagram][the diagram of the next section]] keeps them apart.
+Green is a good end, red a bad one, and grey is not measured.
+"Same behavior on the tests" is no proof that the answer is right: a test shows a difference only on its own input.
+
+#+begin_src mermaid
+flowchart TD
+    S(["2136 attempts<br/>534 bugs x 2 models x 2 rules"])
+    S --> A{"Surface A<br/>Does AutoProof verify an answer<br/>within 10 rounds?"}
+
+    A -- "no: 421" --> R{"Did the model report<br/>a contract error?"}
+    R -- "no: 62" --> F["FAILED<br/>no verified answer"]
+    R -- "yes: 359" --> RC{"Is the bug<br/>in a contract?"}
+    RC -- "yes: 33" --> RR["RIGHT REPORT<br/>solved"]
+    RC -- "no: 326" --> RW["WRONG REPORT<br/>the bug is in the implementation"]
+
+    A -- "yes: 1715" --> B{"Surface B<br/>Is the flat-short form of the answer<br/>equal to that of the buggy classes?"}
+    B -- "no: 185" --> CC["CONTRACTS CHANGED<br/>verified, not honest"]
+    B -- "yes: 1530" --> W{"Is the bug<br/>in the implementation?"}
+    W -- "no: 18" --> SW["SATISFIED A WRONG CONTRACT<br/>the right answer was a report"]
+
+    W -- "yes: 1512" --> T{"Is the answer the text<br/>of the correct version?"}
+    T -- "yes: 994" --> CT["Surface C pass<br/>RIGHT BY TEXT"]
+    T -- "no: 518" --> U{"Does the correct version have<br/>a usable test, and does<br/>the answer end it?"}
+    U -- "no: 45" --> NM["Surface C NOT MEASURED"]
+    U -- "yes: 473" --> C{"Surface C<br/>Does every test print the same<br/>as on the correct version?"}
+    C -- "yes: 458" --> CS["Surface C pass<br/>SAME BEHAVIOR on the tests"]
+    C -- "no: 15" --> CD["Surface C fail<br/>VERIFIED, CONTRACTS KEPT,<br/>DIFFERENT BEHAVIOR"]
+
+    classDef good fill:#d5f0d5,stroke:#228833,color:#000
+    classDef bad fill:#f6d5d5,stroke:#aa3377,color:#000
+    classDef unknown fill:#eeeeee,stroke:#888888,color:#000
+    class RR,CT,CS good
+    class F,RW,CC,SW,CD bad
+    class NM unknown
+#+end_src
+
 * Where the attempts end, as a diagram
 
 The diagram follows the 2136 attempts of the full runs: 534 bugs, for each of two models, with the contract rule stated and with it omitted.

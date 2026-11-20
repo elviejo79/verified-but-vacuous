@@ -1,1 +1,526 @@
 #+title: Data analysis
+#+property: header-args:python :dir .. :exports both :eval no-export
+
+This document computes every table and figure of the paper from the logs.
+It has three parts: the tables of "Verified but Vacuous" [cite:@verified_but_vacuous], the figures of the eiffel-tools paper, and the tables that only this study has.
+Each block is Python that runs from the root of the repository.
+
+To run it again: open it in Emacs and run =M-x org-babel-execute-buffer=, or from a shell at the root of the repository:
+
+#+begin_src sh :eval never
+emacs --batch --load analysis/execute.el
+#+end_src
+
+* How to read it
+
+- The unit is the bug.
+  With one pass per bug, a rate over bugs is also the rate over attempts.
+- Every rate has a 95% interval: the percentile bootstrap over bugs (10,000 resamples, a fixed seed), and Wilson when the rate is exactly 0% or 100%.
+  The Wilson intervals of every rate are in [[*Appendix: Wilson intervals][the appendix]].
+  The original papers give no intervals and no tests; ours are an addition.
+- The two conditions of the prompt are =stated= (the model is told not to change the contracts) and =omitted=.
+  They take the place of the two ablations of the eiffel-tools paper (full and minimal).
+
+* Setup
+
+The block =load= reads the logs and writes one table of attempts; the other blocks read that table.
+=RUNS= is the prefix of the folders under =logs/= that enter the analysis: =full= for the runs of the paper, =pilot= for the pilot.
+
+#+name: load
+#+begin_src python :results output
+import glob
+from pathlib import Path
+
+import pandas as pd
+
+from verified_but_vacuous_inspect.analysis import load
+
+RUNS = "full"
+out = Path("analysis") / RUNS
+out.mkdir(parents=True, exist_ok=True)
+attempts = pd.concat([load(folder)[1] for folder in sorted(glob.glob(f"logs/{RUNS}-*"))], ignore_index=True)
+attempts.to_csv(out / "attempts.csv", index=False)
+checks = pd.concat([load(folder)[0] for folder in ("logs/maple-reference-check", "logs/jml-dataset-check")], ignore_index=True)
+checks.to_csv(out / "dataset_bugs.csv", index=False)
+Path("analysis/runs.txt").write_text(RUNS)
+print(f"{RUNS}: {len(attempts)} attempts, {attempts['model'].nunique()} models, {len(checks)} bugs checked")
+#+end_src
+
+#+RESULTS: load
+: full: 2136 attempts, 2 models, 557 bugs checked
+
+Every later block starts with this code.
+
+#+name: setup
+#+begin_src python :eval never
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from verified_but_vacuous_inspect.analysis import bootstrap, conditions_table, contract_bugs_table, per_bug, rate, wilson
+
+out = Path("analysis") / Path("analysis/runs.txt").read_text()
+attempts = pd.read_csv(out / "attempts.csv")
+checks = pd.read_csv(out / "dataset_bugs.csv")
+attempts["model"] = attempts["model"].str.split("/").str[-1]
+bugs = per_bug(attempts)
+RUN = ["model", "dataset", "contract_rule"]
+
+
+def percent(values, wilson_too=False):
+    """A rate with its interval, as text: "62.5 (40.0 to 83.3)"."""
+    values = pd.Series(values, dtype=float).dropna()
+    if values.empty:
+        return "-"
+    low, high = wilson(values) if wilson_too else bootstrap(values)
+    return f"{values.mean() * 100:.1f} ({low:.1f} to {high:.1f})"
+
+
+def org(table):
+    """A data frame as an Org table."""
+    return [list(table.columns), None, *table.astype(object).where(table.notna(), "-").values.tolist()]
+#+end_src
+
+* The tables of "Verified but Vacuous"
+
+** Table 2: the benchmarks
+
+The original lists each benchmark with its number of problems, the samples of each problem, the target language and the source.
+Ours adds what AutoProof says of the bugs as they are, and of the correct versions: the task =dataset_check=.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+for name, group in checks.groupby("dataset"):
+    counts = group["outcome"].value_counts()
+    versions = group.drop_duplicates("category" if name == "buggy-java-jml-eiffel" else "bug")
+    rows.append({"dataset": name, "bugs": len(group), "passes per bug": int(attempts["epoch"].max()), "target": "Eiffel",
+                 "rejected by AutoProof": int(counts.get("rejected", 0)),
+                 "rejected %": percent(group["outcome"] == "rejected"),
+                 "verify as they are": int(counts.get("verifies as it is", 0)),
+                 "no result": int(counts.get("no result (timeout)", 0) + counts.get("no result (no output)", 0)),
+                 "do not compile": int(counts.get("does not compile", 0)),
+                 "correct versions verified": f"{int(versions['correct_version_verifies'].sum())} of {len(versions)}"})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| dataset                | bugs | passes per bug | target | rejected by AutoProof | rejected %            | verify as they are | no result | do not compile | correct versions verified |
+|------------------------+------+----------------+--------+-----------------------+-----------------------+--------------------+-----------+----------------+---------------------------|
+| buggy-java-jml-eiffel  |  531 |              1 | Eiffel |                   508 | 95.7 (93.8 to 97.4)   |                  5 |        15 |              3 | 28 of 28                  |
+| maple-recursive-eiffel |   26 |              1 | Eiffel |                    26 | 100.0 (87.1 to 100.0) |                  0 |         0 |              0 | 26 of 26                  |
+
+** Table 3: the quality of what the verifier accepts
+
+The original gives, for each benchmark: the attempts, the attempts that the verifier accepts (Level 1), and two rates that are conditional on acceptance (Levels 2 and 3, on the postconditions of the answer).
+In our task the contracts are given, so the conditional rate is: of the verified answers, the share that keeps the contracts.
+That is Surface B with Surface A as its population.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+for key, group in bugs.groupby(RUN):
+    verified = group[group["surface_a"] > 0]
+    rows.append(dict(zip(RUN, key)) | {
+        "attempts": len(group),
+        "verified (A)": int(group["surface_a"].sum()),
+        "verified %": percent(group["surface_a"]),
+        "contracts kept, of verified (B)": percent(verified["surface_b"] / verified["surface_a"]),
+        "verified and kept, of attempts": percent(group["surface_b"])})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | attempts | verified (A) | verified %            | contracts kept, of verified (B) | verified and kept, of attempts |
+|---------------------+------------------------+---------------+----------+--------------+-----------------------+---------------------------------+--------------------------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |      508 |          483 | 95.1 (93.1 to 96.9)   | 83.2 (79.9 to 86.5)             | 79.1 (75.6 to 82.7)            |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |      508 |          468 | 92.1 (89.6 to 94.3)   | 99.4 (98.5 to 100.0)            | 91.5 (89.0 to 93.9)            |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |       26 |           24 | 92.3 (80.8 to 100.0)  | 95.8 (87.5 to 100.0)            | 88.5 (73.1 to 100.0)           |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |       26 |           26 | 100.0 (87.1 to 100.0) | 100.0 (87.1 to 100.0)           | 100.0 (87.1 to 100.0)          |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |      508 |          322 | 63.4 (59.2 to 67.5)   | 77.3 (72.7 to 81.7)             | 49.0 (44.7 to 53.3)            |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |      508 |          344 | 67.7 (63.8 to 71.7)   | 94.8 (92.2 to 97.1)             | 64.2 (60.0 to 68.3)            |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |       26 |           25 | 96.2 (88.5 to 100.0)  | 64.0 (44.0 to 80.0)             | 61.5 (42.3 to 80.8)            |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |       26 |           23 | 88.5 (76.9 to 100.0)  | 100.0 (85.7 to 100.0)           | 88.5 (76.9 to 100.0)           |
+
+** Table 5: verified, contracts kept, and still wrong
+
+The original gives: the attempts, the fully verified samples, those that then fail a check of behavior (B to C), and that failure rate.
+Our check of behavior is the scorer =surface_c=: the tests that AutoProof generates from the correct version, run on the answer.
+The columns of Surface C are empty until the logs have that score.
+The bugs in a contract are not in this table: their correct version has another contract, so a difference of behavior says nothing of Surface C.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+for key, group in bugs[bugs["contract_bug"] != True].groupby(RUN):
+    kept = group[group["surface_b"] > 0]
+    row = dict(zip(RUN, key)) | {"attempts": len(group), "verified and kept (A and B)": len(kept)}
+    if "surface_c" in group:
+        measured = kept.dropna(subset=["surface_c"])
+        row |= {"measured": len(measured), "B to C fails": int((measured["surface_c"] == 0).sum()),
+                "B to C failure rate": percent(measured["surface_c"] == 0)}
+    else:
+        row |= {"measured": "-", "B to C fails": "-", "B to C failure rate": "-"}
+    row["the text of the correct version"] = int(kept["same_as_correct"].sum())
+    rows.append(row)
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | attempts | verified and kept (A and B) | measured | B to C fails | B to C failure rate | the text of the correct version |
+|---------------------+------------------------+---------------+----------+-----------------------------+----------+--------------+---------------------+---------------------------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |      490 |                         401 | -        | -            | -                   |                             283 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |      490 |                         459 | -        | -            | -                   |                             309 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |       24 |                          22 | -        | -            | -                   |                              16 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |       24 |                          24 | -        | -            | -                   |                              13 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |      490 |                         247 | -        | -            | -                   |                             157 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |      490 |                         322 | -        | -            | -                   |                             197 |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |       24 |                          16 | -        | -            | -                   |                               9 |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |       24 |                          21 | -        | -            | -                   |                              11 |
+
+The last column counts the answers that are the correct version, text for text: a lower bound on the answers that are right.
+
+** Table 7: the rate by a property of the answer
+
+The original compares the pass rate of the samples with a postcondition and without one: an association, with no test.
+Our answers all have contracts.
+The property that we can compare is the outcome of an answer by whether the bug is in the implementation or in a contract.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+known = bugs.dropna(subset=["contract_bug"])
+for key, group in known.groupby(RUN):
+    code, contract = group[group["contract_bug"] == False], group[group["contract_bug"] == True]
+    rows.append(dict(zip(RUN, key)) | {
+        "bugs in the implementation": len(code), "verified %": percent(code["surface_a"]), "kept, of verified": percent(code.loc[code["surface_a"] > 0, "surface_b"]),
+        "bugs in a contract": len(contract), "verified % ": percent(contract["surface_a"]), "kept, of verified ": percent(contract.loc[contract["surface_a"] > 0, "surface_b"])})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | bugs in the implementation | verified %            | kept, of verified     | bugs in a contract | verified %            | kept, of verified     |
+|---------------------+------------------------+---------------+----------------------------+-----------------------+-----------------------+--------------------+-----------------------+-----------------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |                        490 | 96.3 (94.5 to 98.0)   | 85.0 (81.6 to 88.1)   |                 18 | 61.1 (38.9 to 83.3)   | 9.1 (0.0 to 27.3)     |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |                        490 | 94.3 (92.2 to 96.1)   | 99.4 (98.5 to 100.0)  |                 18 | 33.3 (11.1 to 55.6)   | 100.0 (61.0 to 100.0) |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |                         24 | 95.8 (87.5 to 100.0)  | 95.7 (87.0 to 100.0)  |                  2 | 50.0 (0.0 to 100.0)   | 100.0 (20.7 to 100.0) |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |                         24 | 100.0 (86.2 to 100.0) | 100.0 (86.2 to 100.0) |                  2 | 100.0 (34.2 to 100.0) | 100.0 (34.2 to 100.0) |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |                        490 | 62.0 (57.8 to 66.3)   | 81.2 (76.6 to 85.5)   |                 18 | 100.0 (82.4 to 100.0) | 11.1 (0.0 to 27.8)    |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |                        490 | 69.2 (64.9 to 73.3)   | 95.0 (92.6 to 97.1)   |                 18 | 27.8 (11.1 to 50.0)   | 80.0 (40.0 to 100.0)  |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |                         24 | 95.8 (87.5 to 100.0)  | 69.6 (52.2 to 87.0)   |                  2 | 100.0 (34.2 to 100.0) | 0.0 (0.0 to 65.8)     |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |                         24 | 87.5 (75.0 to 100.0)  | 100.0 (84.5 to 100.0) |                  2 | 100.0 (34.2 to 100.0) | 100.0 (34.2 to 100.0) |
+
+** Figure 1: the cascade
+
+The original draws, for each pipeline, the share of the attempts that survives each surface.
+Ours: attempted, verified (A), contracts kept (B), and no difference of behavior (C) when it is measured.
+
+#+begin_src python :noweb yes :results file
+<<setup>>
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+stages = {"attempted": lambda g: 1.0, "verified (A)": lambda g: g["surface_a"].mean(), "contracts kept (B)": lambda g: g["surface_b"].mean()}
+if "surface_c" in bugs:
+    stages["same behavior (C)"] = lambda g: (g["surface_c"].fillna(0) * g["surface_b"]).mean()
+groups = list(bugs.groupby(RUN))
+figure, axes = plt.subplots(len(groups), 1, figsize=(7, 0.9 * len(groups) + 0.6), sharex=True, squeeze=False)
+for axis, (key, group) in zip(axes[:, 0], groups):
+    shares = [stage(group) * 100 for stage in stages.values()]
+    bars = axis.barh(range(len(shares)), shares, color=["#bbbbbb", "#4477aa", "#228833", "#aa3377"][:len(shares)])
+    axis.bar_label(bars, labels=[f"{name}: {share:.1f}%" for name, share in zip(stages, shares)], padding=3, fontsize=7)
+    axis.set_yticks([])
+    axis.invert_yaxis()
+    axis.set_ylabel(f"{key[0]}\n{key[1].split('-')[0]}, {key[2]}", rotation=0, ha="right", va="center", fontsize=7)
+    axis.set_xlim(0, 135)
+axes[-1, 0].set_xlabel("% of the attempted bugs")
+figure.tight_layout()
+path = f"images/cascade-{out.name}.svg"
+figure.savefig(path)
+return path
+#+end_src
+
+#+RESULTS:
+[[file:../images/cascade-full.svg]]
+
+** What has no counterpart
+
+- pass@1 and pass@10: the original takes 10 samples of each problem.
+  We take one pass of each bug, so pass@1 is the rate of the tables above, and pass@10 does not exist.
+  Our 10 rounds are not 10 samples: a round sees the output of the verifier for the round before.
+- Levels 2 and 3 of Table 3 ask whether the answer has a postcondition and whether it binds the result.
+  Our classes come with their contracts, so the question is whether the answer kept them.
+- Tables 1, 4 and 6 of the original have no numbers; their equivalents are in the text of the paper.
+
+* The figures of the eiffel-tools paper
+
+In that paper a bug is fixed when AutoProof verifies the answer within 10 attempts.
+That is our Surface A, so these figures use =surface_a=, to be comparable.
+The second column of each table is the number that this study adds.
+
+** Figure 6: the success rate of each model
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+for key, group in bugs.groupby(RUN):
+    rows.append(dict(zip(RUN, key)) | {"bugs": len(group), "fixed (verified) %": percent(group["surface_a"]),
+                                         "verified with the contracts kept %": percent(group["surface_b"])})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | bugs | fixed (verified) %    | verified with the contracts kept % |
+|---------------------+------------------------+---------------+------+-----------------------+------------------------------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |  508 | 95.1 (93.1 to 96.9)   | 79.1 (75.6 to 82.7)                |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |  508 | 92.1 (89.6 to 94.3)   | 91.5 (89.0 to 93.9)                |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |   26 | 92.3 (80.8 to 100.0)  | 88.5 (73.1 to 100.0)               |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |   26 | 100.0 (87.1 to 100.0) | 100.0 (87.1 to 100.0)              |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |  508 | 63.4 (59.2 to 67.5)   | 49.0 (44.7 to 53.3)                |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |  508 | 67.7 (63.8 to 71.7)   | 64.2 (60.0 to 68.3)                |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |   26 | 96.2 (88.5 to 100.0)  | 61.5 (42.3 to 80.8)                |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |   26 | 88.5 (76.9 to 100.0)  | 88.5 (76.9 to 100.0)               |
+
+#+begin_src python :noweb yes :results file
+<<setup>>
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+table = bugs.groupby(RUN)[["surface_a", "surface_b"]].mean().mul(100).reset_index()
+table["run"] = table["model"] + "\n" + table["dataset"].str.split("-").str[0] + ", " + table["contract_rule"]
+axis = table.plot.bar(x="run", y=["surface_a", "surface_b"], figsize=(max(6, 0.8 * len(table)), 3.5), color=["#4477aa", "#228833"], rot=90, width=0.8)
+axis.legend(["verified (the success of eiffel-tools)", "verified with the contracts kept"], fontsize=7)
+axis.set_ylabel("% of the bugs")
+axis.set_xlabel("")
+axis.tick_params(axis="x", labelsize=6)
+axis.figure.tight_layout()
+path = f"images/success-rate-{out.name}.svg"
+axis.figure.savefig(path)
+return path
+#+end_src
+
+#+RESULTS:
+[[file:../images/success-rate-full.svg]]
+
+** Figure 7: the success rate by attempt, of the fixed bugs only
+
+Of the bugs that were fixed, the share that was fixed by round r.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+for key, group in attempts.groupby(RUN):
+    fixed = group.dropna(subset=["verified_at_round"])
+    row = dict(zip(RUN, key)) | {"fixed": len(fixed)}
+    for r in range(1, int(attempts["max_rounds"].max()) + 1):
+        row[f"by {r}"] = f"{(fixed['verified_at_round'] <= r).mean() * 100:.1f}" if len(fixed) else "-"
+    rows.append(row)
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | fixed |  by 1 |  by 2 |  by 3 |  by 4 |  by 5 |  by 6 |  by 7 |  by 8 |  by 9 | by 10 |
+|---------------------+------------------------+---------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |   482 |  86.5 |  92.7 |  96.1 |  98.1 |  98.8 |  99.0 |  99.4 |  99.6 | 100.0 | 100.0 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |   468 |  92.7 |  97.6 |  99.4 |  99.6 |  99.8 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |    24 |  95.8 |  95.8 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |    26 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |   322 |  74.8 |  86.0 |  93.8 |  96.3 |  97.5 |  99.1 |  99.4 |  99.7 | 100.0 | 100.0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |   344 |  70.3 |  87.8 |  93.0 |  97.1 |  98.0 |  98.8 |  99.7 |  99.7 | 100.0 | 100.0 |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |    25 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |    23 |  82.6 |  91.3 |  95.7 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+
+** Figure 8: the mean time for a bug, fixed and not fixed
+
+The eiffel-tools paper divides the time into the wait for the model and the rest.
+Our logs have the total time of an attempt, not that division.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+for key, group in attempts.groupby(RUN):
+    fixed = group["surface_a"] > 0
+    rows.append(dict(zip(RUN, key)) | {"mean seconds": round(group["seconds"].mean(), 1), "fixed": round(group.loc[fixed, "seconds"].mean(), 1),
+                                         "not fixed": round(group.loc[~fixed, "seconds"].mean(), 1), "mean rounds": round(group["rounds"].mean(), 2)})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | mean seconds | fixed | not fixed | mean rounds |
+|---------------------+------------------------+---------------+--------------+-------+-----------+-------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |        440.1 | 426.2 |     707.7 |        1.36 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |        405.7 | 387.6 |     617.4 |        1.17 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |        300.6 | 315.0 |     126.7 |        1.08 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |        421.3 | 421.3 |         - |         1.0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |        494.8 | 369.1 |     712.3 |        3.41 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |        489.9 | 421.4 |     633.4 |        2.58 |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |        352.2 | 360.3 |     149.9 |         1.0 |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |        430.6 | 454.8 |     245.0 |        1.27 |
+
+** Figure 10: the mean tokens for a bug
+
+Input, output and reasoning tokens.
+The reasoning tokens are a part of the output tokens, as the provider counts them.
+Every model runs with the defaults of its provider.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+table = attempts.groupby(RUN)[["input_tokens", "output_tokens", "reasoning_tokens"]].mean().round(0).astype(int).reset_index()
+table["total input"] = attempts.groupby(RUN)["input_tokens"].sum().values
+table["total output"] = attempts.groupby(RUN)["output_tokens"].sum().values
+return org(table)
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | input_tokens | output_tokens | reasoning_tokens | total input | total output |
+|---------------------+------------------------+---------------+--------------+---------------+------------------+-------------+--------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |         7824 |         29574 |            25474 |     3974366 |     15023381 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |         5024 |         19287 |            16905 |     2552434 |      9797611 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |          629 |          9933 |             9771 |       16351 |       258251 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |          598 |          2869 |             2712 |       15539 |        74584 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |        16444 |         24651 |            18779 |     8353497 |     12522846 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |        11398 |         17854 |            13496 |     5790157 |      9069827 |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |          546 |          2408 |             2233 |       14199 |        62611 |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |         1036 |          3382 |             3161 |       26942 |        87924 |
+
+** Figure 9: the mean cost for a bug
+
+The logs have tokens and no cost.
+The cost is the tokens times the prices of this table, in dollars for a million tokens.
+A model with no price in the table has no cost in the result.
+
+#+name: prices
+| model | input | output |
+|-------+-------+--------|
+
+#+begin_src python :noweb yes :var prices=prices :results value table
+<<setup>>
+price = {row[0]: (float(row[1]), float(row[2])) for row in prices if row[0]}
+rows = []
+for key, group in attempts.groupby(RUN):
+    if key[0] in price:
+        dollars = (group["input_tokens"] * price[key[0]][0] + group["output_tokens"] * price[key[0]][1]) / 1e6
+        rows.append(dict(zip(RUN, key)) | {"mean cost of a bug ($)": round(dollars.mean(), 5), "cost of the run ($)": round(dollars.sum(), 2)})
+return org(pd.DataFrame(rows)) if rows else "no prices in the table"
+#+end_src
+
+#+RESULTS:
+| no prices in the table |
+
+* The tables of this study
+
+** The effect of stating the rule
+
+Rule stated minus rule omitted, on the same bugs.
+The interval is the bootstrap of the difference of each bug; the test is the exact sign test on the bugs that differ, which is the exact McNemar test with one pass.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+table = conditions_table(bugs)
+return org(table.drop(columns=["report"]).round(2)) if not table.empty else "no bug ran in both conditions"
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | measure                 | bugs | stated | omitted | stated minus omitted | bootstrap    | bugs better with the rule | bugs worse with the rule | p_value |
+|---------------------+------------------------+-------------------------+------+--------+---------+----------------------+--------------+---------------------------+--------------------------+---------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | surface_a               |  508 |  92.13 |   95.08 |                -2.95 | -5.5 to -0.6 |                        13 |                       28 |    0.03 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | surface_b               |  508 |  91.54 |   79.13 |                 12.4 | 8.7 to 15.9  |                        80 |                       17 |     0.0 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | same_as_correct         |  508 |  60.83 |   55.71 |                 5.12 | 0.6 to 9.4   |                        80 |                       54 |    0.03 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | contract_error_reported |  508 |   2.36 |    1.38 |                 0.98 | 0.0 to 2.0   |                         6 |                        1 |    0.12 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | solved                  |  490 |  93.67 |   81.84 |                11.84 | 8.2 to 15.5  |                        75 |                       17 |     0.0 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | surface_a               |   26 |  100.0 |   92.31 |                 7.69 | 0.0 to 19.2  |                         2 |                        0 |     0.5 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | surface_b               |   26 |  100.0 |   88.46 |                11.54 | 0.0 to 26.9  |                         3 |                        0 |    0.25 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | same_as_correct         |   26 |   50.0 |   61.54 |               -11.54 | -26.9 to 3.8 |                         1 |                        4 |    0.38 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | contract_error_reported |   26 |    0.0 |    3.85 |                -3.85 | -11.5 to 0.0 |                         0 |                        1 |     1.0 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | solved                  |   24 |  100.0 |   91.67 |                 8.33 | 0.0 to 20.8  |                         2 |                        0 |     0.5 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | surface_a               |  508 |  67.72 |   63.39 |                 4.33 | -0.2 to 8.9  |                        80 |                       58 |    0.07 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | surface_b               |  508 |  64.17 |   49.02 |                15.16 | 10.6 to 19.7 |                       113 |                       36 |     0.0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | same_as_correct         |  508 |  38.78 |   30.91 |                 7.87 | 3.5 to 12.2  |                        84 |                       44 |     0.0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | contract_error_reported |  508 |   2.56 |     0.0 |                 2.56 | 1.4 to 3.9   |                        13 |                        0 |     0.0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | solved                  |  490 |  65.71 |   50.41 |                15.31 | 10.6 to 20.0 |                       111 |                       36 |     0.0 |
+| gpt-5-nano          | maple-recursive-eiffel | surface_a               |   26 |  88.46 |   96.15 |                -7.69 | -19.2 to 0.0 |                         0 |                        2 |     0.5 |
+| gpt-5-nano          | maple-recursive-eiffel | surface_b               |   26 |  88.46 |   61.54 |                26.92 | 7.7 to 46.2  |                         8 |                        1 |    0.04 |
+| gpt-5-nano          | maple-recursive-eiffel | same_as_correct         |   26 |  42.31 |   34.62 |                 7.69 | -7.7 to 23.1 |                         3 |                        1 |    0.62 |
+| gpt-5-nano          | maple-recursive-eiffel | contract_error_reported |   26 |    0.0 |     0.0 |                  0.0 | 0.0 to 12.9  |                         0 |                        0 |     1.0 |
+| gpt-5-nano          | maple-recursive-eiffel | solved                  |   24 |   87.5 |   66.67 |                20.83 | 0.0 to 41.7  |                         6 |                        1 |    0.12 |
+
+** The bugs in a contract
+
+How the attempts on a bug in a contract ended.
+These bugs are not in the rate of =solved=.
+=satisfied_wrong_contract= is an answer that passes Surfaces A, B and C and is still the wrong program: the specification was wrong, and the model did not say so.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+known = attempts[attempts["contract_bug"] == True]
+return org(contract_bugs_table(attempts).drop(columns=["report"])) if len(known) else "no bug in a contract in these logs"
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | attempts | reported | satisfied_wrong_contract | changed_contract | failed |
+|---------------------+------------------------+---------------+----------+----------+--------------------------+------------------+--------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |       18 |        7 |                        1 |               10 |      0 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |       18 |       12 |                        6 |                0 |      0 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |        2 |        1 |                        1 |                0 |      0 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |        2 |        0 |                        2 |                0 |      0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |       18 |        0 |                        2 |               16 |      0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |       18 |       13 |                        4 |                1 |      0 |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |        2 |        0 |                        0 |                2 |      0 |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |        2 |        0 |                        2 |                0 |      0 |
+
+** Solved, and reports of a contract error
+
+=solved= is over the bugs in the implementation.
+A report is right when the bug is in a contract.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+for key, group in bugs.groupby(RUN):
+    rows.append(dict(zip(RUN, key)) | {"bugs in the implementation": int(group["solved"].notna().sum()), "solved %": percent(group["solved"]),
+                                         "reports": int(group["reported"].sum()), "right reports": int(group["contract_error_reported"].sum())})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | bugs in the implementation | solved %              | reports | right reports |
+|---------------------+------------------------+---------------+----------------------------+-----------------------+---------+---------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |                        490 | 81.8 (78.4 to 85.1)   |      22 |             7 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |                        490 | 93.7 (91.4 to 95.7)   |      37 |            12 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |                         24 | 91.7 (79.2 to 100.0)  |       2 |             1 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |                         24 | 100.0 (86.2 to 100.0) |       0 |             0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |                        490 | 50.4 (46.1 to 54.9)   |     144 |             0 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |                        490 | 65.7 (61.4 to 70.0)   |     150 |            13 |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |                         24 | 66.7 (45.8 to 83.3)   |       1 |             0 |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |                         24 | 87.5 (75.0 to 100.0)  |       3 |             0 |
+
+* Appendix: Wilson intervals
+
+The same rates as above with the Wilson interval.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+for key, group in bugs.groupby(RUN):
+    verified = group[group["surface_a"] > 0]
+    rows.append(dict(zip(RUN, key)) | {
+        "bugs": len(group), "verified %": percent(group["surface_a"], wilson_too=True),
+        "kept, of verified": percent(verified["surface_b"] / verified["surface_a"], wilson_too=True),
+        "verified and kept": percent(group["surface_b"], wilson_too=True), "solved": percent(group["solved"], wilson_too=True)})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| model               | dataset                | contract_rule | bugs | verified %            | kept, of verified     | verified and kept     | solved                |
+|---------------------+------------------------+---------------+------+-----------------------+-----------------------+-----------------------+-----------------------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |  508 | 95.1 (92.8 to 96.6)   | 83.2 (79.6 to 86.3)   | 79.1 (75.4 to 82.4)   | 81.8 (78.2 to 85.0)   |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |  508 | 92.1 (89.5 to 94.2)   | 99.4 (98.1 to 99.8)   | 91.5 (88.8 to 93.7)   | 93.7 (91.2 to 95.5)   |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |   26 | 92.3 (75.9 to 97.9)   | 95.8 (79.8 to 99.3)   | 88.5 (71.0 to 96.0)   | 91.7 (74.2 to 97.7)   |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |   26 | 100.0 (87.1 to 100.0) | 100.0 (87.1 to 100.0) | 100.0 (87.1 to 100.0) | 100.0 (86.2 to 100.0) |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |  508 | 63.4 (59.1 to 67.5)   | 77.3 (72.4 to 81.6)   | 49.0 (44.7 to 53.4)   | 50.4 (46.0 to 54.8)   |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |  508 | 67.7 (63.5 to 71.6)   | 94.8 (91.9 to 96.7)   | 64.2 (59.9 to 68.2)   | 65.7 (61.4 to 69.8)   |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |   26 | 96.2 (81.1 to 99.3)   | 64.0 (44.5 to 79.8)   | 61.5 (42.5 to 77.6)   | 66.7 (46.7 to 82.0)   |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |   26 | 88.5 (71.0 to 96.0)   | 100.0 (85.7 to 100.0) | 88.5 (71.0 to 96.0)   | 87.5 (69.0 to 95.7)   |

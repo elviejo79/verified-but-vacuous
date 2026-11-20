@@ -96,6 +96,14 @@ def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 "contract_bug": (sample.scores["solved"].metadata or {}).get("contract_bug") if "solved" in sample.scores else None,
                 "outcome": sample.scores["solved"].answer if "solved" in sample.scores else None,
                 "rounds": len(rounds),
+                # Surface C by generated tests: 1 same behavior, 0 different, none when it was not measured
+                "surface_c": {"same_text": 1.0, "same": 1.0, "different": 0.0}.get(sample.scores["surface_c"].answer, np.nan)
+                if "surface_c" in sample.scores else np.nan,
+                "surface_c_outcome": sample.scores["surface_c"].answer if "surface_c" in sample.scores else None,
+                "surface_c_tests": (sample.scores["surface_c"].metadata or {}).get("tests") if "surface_c" in sample.scores else None,
+                # the tests on which the answer and the correct version differ, separated by spaces
+                "surface_c_differences": " ".join((sample.scores["surface_c"].metadata or {}).get("differences") or {})
+                if "surface_c" in sample.scores else None,
                 # 1-based round at which the answer verified; none when it never did
                 "verified_at_round": len(rounds) if rounds and rounds[-1]["verified"] else np.nan,
                 "max_rounds": sample.store.get("max_rounds", len(rounds)),
@@ -126,7 +134,7 @@ def dataset_table(checks: pd.DataFrame) -> pd.DataFrame:
 def per_bug(attempts: pd.DataFrame) -> pd.DataFrame:
     """One row per model, dataset, contract rule and bug: the mean of each measure over the epochs."""
     keys = ["model", "dataset", "contract_rule", "report", "category", "bug"]
-    measures = [name for name in [*MEASURES, "reported"] if name in attempts]
+    measures = [name for name in [*MEASURES, "reported", "surface_c"] if name in attempts]
     bugs = attempts.groupby(keys, as_index=False)[measures].mean()
     if "contract_bug" in attempts and "solved" in bugs:
         # `solved` is a rate of the bugs in the implementation; the bugs in a contract have their own table

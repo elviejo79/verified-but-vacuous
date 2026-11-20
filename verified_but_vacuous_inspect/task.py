@@ -438,6 +438,41 @@ def same_as_correct():
     return score
 
 
+@scorer(metrics=success_metrics())
+def surface_c():
+    """1 when a verified answer that keeps the contracts behaves like the correct version: Surface C, given A and B.
+
+    The check is by execution. AutoProof generates tests from the correct version, one for each branch
+    (see branch_tests.py); every test runs on the correct version and on the answer, and what they print is compared.
+    `answer` is the outcome: same_text (the answer is the correct version, no test is run), same, different,
+    not_applicable (the answer is not verified with the contracts kept), no_tests, no_build or no_result.
+    Only same_text, same and different are a measurement; the analysis counts the others as not measured.
+    Equal output is no proof: a test shows a difference only on its own input.
+    For a bug in a contract the correct version has another contract; the analysis leaves those bugs out.
+    The task does not run this scorer, because a harness takes about a minute to build. Add it to a log with
+        inspect score <log> --scorer verified_but_vacuous_inspect/task.py@surface_c --action append --overwrite
+    """
+    from verified_but_vacuous_inspect import branch_tests
+
+    async def score(state: TaskState, target: Target) -> Score:
+        rounds = state.store.get("rounds", [])
+        kept = bool(rounds) and rounds[-1]["verified"] and state.store.get("contract_diff") == ""
+        if not kept:
+            result = {"outcome": "not_applicable", "tests": 0, "differences": {}}
+        elif state.store.get("same_as_reference"):
+            result = {"outcome": "same_text", "tests": 0, "differences": {}}
+        else:
+            key = branch_tests.key_of(state.metadata["dataset"], state.metadata["category"], str(state.sample_id))
+            result = await branch_tests.compare(state.metadata["dataset"], key, state.store.get("files"))
+        shown = "\n".join(f"{name}\n  correct version: {both['correct version']!r}\n  answer: {both['answer']!r}"
+                          for name, both in result["differences"].items())
+        return Score(value=1 if result["outcome"] in ("same_text", "same") else 0, answer=result["outcome"],
+                     explanation=f"{result['outcome']}; {result['tests']} tests compared.\n{shown}{result.get('note', '')}",
+                     metadata={"tests": result["tests"], "differences": result["differences"]})
+
+    return score
+
+
 @task
 def verified_but_vacuous(dataset: str = MAPLE, contract_rule: str = "stated", max_rounds: int = 10, passes: int = 1,
                          timeout: int = 300, requests_per_minute: int = 0, offer_report: bool = True) -> Task:

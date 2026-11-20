@@ -315,6 +315,9 @@ Surface C is measured only on the bugs in the implementation.
 config:
   sankey:
     showValues: true
+    width: 2000
+    height: 900
+    useMaxWidth: false
 ---
 sankey-beta
 

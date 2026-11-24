@@ -614,16 +614,16 @@ return org(counts.reset_index())
 #+end_src
 
 #+RESULTS:
-| model               | dataset                | contract_rule | different | no_result | no_tests | not_applicable | same | same_text |
-|---------------------+------------------------+---------------+-----------+-----------+----------+----------------+------+-----------|
-| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |         0 |         0 |       10 |              1 |  108 |       282 |
-| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |         7 |         1 |       17 |              0 |  125 |       309 |
-| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |         0 |         0 |        0 |              0 |    6 |        16 |
-| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |         0 |         0 |        0 |              0 |   11 |        13 |
-| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |         5 |         0 |        6 |              0 |   79 |       157 |
-| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |         3 |         1 |        9 |              0 |  112 |       197 |
-| gpt-5-nano          | maple-recursive-eiffel | omitted       |         0 |         0 |        0 |              0 |    7 |         9 |
-| gpt-5-nano          | maple-recursive-eiffel | stated        |         0 |         0 |        0 |              0 |   10 |        11 |
+| model               | dataset                | contract_rule | different | no_result | no_tests | same | same_text |
+|---------------------+------------------------+---------------+-----------+-----------+----------+------+-----------|
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |         0 |         0 |       10 |  108 |       283 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |         7 |         1 |       17 |  125 |       309 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |         0 |         0 |        0 |    6 |        16 |
+| deepseek-v4.1-flash | maple-recursive-eiffel | stated        |         0 |         0 |        0 |   11 |        13 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | omitted       |         5 |         0 |        6 |   79 |       157 |
+| gpt-5-nano          | buggy-java-jml-eiffel  | stated        |         3 |         1 |        9 |  112 |       197 |
+| gpt-5-nano          | maple-recursive-eiffel | omitted       |         0 |         0 |        0 |    7 |         9 |
+| gpt-5-nano          | maple-recursive-eiffel | stated        |         0 |         0 |        0 |   10 |        11 |
 
 *** The answers that behave differently
 

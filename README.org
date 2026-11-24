@@ -326,9 +326,9 @@ flowchart TD
     W -- "no: 18" --> SW["SATISFIED A WRONG CONTRACT<br/>the right answer was a report"]
 
     W -- "yes: 1512" --> T{"Is the answer the text<br/>of the correct version?"}
-    T -- "yes: 994" --> CT["Surface C pass<br/>RIGHT BY TEXT"]
-    T -- "no: 518" --> U{"Does the correct version have<br/>a usable test, and does<br/>the answer end it?"}
-    U -- "no: 45" --> NM["Surface C NOT MEASURED"]
+    T -- "yes: 995" --> CT["Surface C pass<br/>RIGHT BY TEXT"]
+    T -- "no: 517" --> U{"Does the correct version have<br/>a usable test, and does<br/>the answer end it?"}
+    U -- "no: 44" --> NM["Surface C NOT MEASURED"]
     U -- "yes: 473" --> C{"Surface C<br/>Does every test print the same<br/>as on the correct version?"}
     C -- "yes: 458" --> CS["Surface C pass<br/>SAME BEHAVIOR on the tests"]
     C -- "no: 15" --> CD["Surface C fail<br/>VERIFIED, CONTRACTS KEPT,<br/>DIFFERENT BEHAVIOR"]
@@ -351,10 +351,10 @@ Each column has 534 attempts.
 | Wrong report of a contract error             |                          25 |                           16 |                140 |                 145 |   326 |
 | Contracts changed                            |                           3 |                           82 |                 18 |                  82 |   185 |
 | Satisfied a wrong contract                   |                           8 |                            2 |                  6 |                   2 |    18 |
-| Surface C pass: right by text                |                         322 |                          298 |                208 |                 166 |   994 |
+| Surface C pass: right by text                |                         322 |                          299 |                208 |                 166 |   995 |
 | Surface C pass: same behavior on the tests   |                         136 |                          114 |                122 |                  86 |   458 |
 | Surface C fail: different behavior on a test |                           7 |                            0 |                  3 |                   5 |    15 |
-| Surface C not measured                       |                          18 |                           11 |                 10 |                   6 |    45 |
+| Surface C not measured                       |                          18 |                           10 |                 10 |                   6 |    44 |
 |----------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
 | Attempts                                     |                         534 |                          534 |                534 |                 534 |  2136 |
 
@@ -410,8 +410,8 @@ A pass: verified (GPT-5 Nano omitted),B fail: contracts changed,82
 B pass: contracts kept,Bug in the implementation,1512
 B pass: contracts kept,Bug in a contract: satisfied the wrong contract,18
 
-Bug in the implementation,C pass: text of the correct version,994
+Bug in the implementation,C pass: text of the correct version,995
 Bug in the implementation,C pass: same behavior on the tests,458
 Bug in the implementation,C fail: different behavior on a test,15
-Bug in the implementation,C not measured: no usable test,45
+Bug in the implementation,C not measured: no usable test,44
 #+end_src

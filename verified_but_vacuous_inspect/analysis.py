@@ -66,6 +66,20 @@ def rate(values: pd.Series, name: str) -> dict:
     return {name: values.mean() * 100, f"{name} wilson": f"{w_low:.1f} to {w_high:.1f}", f"{name} bootstrap": f"{b_low:.1f} to {b_high:.1f}"}
 
 
+def surface_c_outcome(sample) -> str | None:
+    """The outcome of the scorer `surface_c` for a sample; None when the log has no such score.
+
+    The scorer reads the answer from the store of the sample. A sample that lost its store (one of the full runs,
+    in a resume) gets not_applicable from the scorer, although the scores of the run itself are in the log.
+    When those say that the answer is the correct version, the outcome is same_text.
+    """
+    if "surface_c" not in sample.scores:
+        return None
+    outcome = sample.scores["surface_c"].answer
+    is_correct_text = "same_as_correct" in sample.scores and sample.scores["same_as_correct"].value == 1
+    return "same_text" if outcome == "not_applicable" and is_correct_text else outcome
+
+
 def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """(checks, attempts, usage): one row per bug of dataset_check, per repair attempt, and per model and log."""
     checks, attempts, usage = {}, {}, []
@@ -97,9 +111,8 @@ def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 "outcome": sample.scores["solved"].answer if "solved" in sample.scores else None,
                 "rounds": len(rounds),
                 # Surface C by generated tests: 1 same behavior, 0 different, none when it was not measured
-                "surface_c": {"same_text": 1.0, "same": 1.0, "different": 0.0}.get(sample.scores["surface_c"].answer, np.nan)
-                if "surface_c" in sample.scores else np.nan,
-                "surface_c_outcome": sample.scores["surface_c"].answer if "surface_c" in sample.scores else None,
+                "surface_c": {"same_text": 1.0, "same": 1.0, "different": 0.0}.get(surface_c_outcome(sample), np.nan),
+                "surface_c_outcome": surface_c_outcome(sample),
                 "surface_c_tests": (sample.scores["surface_c"].metadata or {}).get("tests") if "surface_c" in sample.scores else None,
                 # the tests on which the answer and the correct version differ, separated by spaces
                 "surface_c_differences": " ".join((sample.scores["surface_c"].metadata or {}).get("differences") or {})

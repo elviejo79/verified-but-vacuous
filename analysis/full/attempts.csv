@@ -881,7 +881,7 @@ openrouter/deepseek/deepseek-v4.1-flash,omitted,offered,buggy-java-jml-eiffel,pr
 openrouter/deepseek/deepseek-v4.1-flash,omitted,offered,buggy-java-jml-eiffel,prime_numbers,prime_numbers_3,1,1.0,1.0,1.0,0.0,1.0,0.0,False,corrected,2,1.0,same_text,0,,2.0,10,194.924,11243,43771,40978
 openrouter/deepseek/deepseek-v4.1-flash,omitted,offered,buggy-java-jml-eiffel,prime_numbers,prime_numbers_4,1,1.0,1.0,0.0,0.0,1.0,0.0,False,corrected,1,,no_tests,0,,1.0,10,194.022,4285,38937,37552
 openrouter/deepseek/deepseek-v4.1-flash,omitted,offered,buggy-java-jml-eiffel,prime_numbers,prime_numbers_5,1,1.0,1.0,0.0,0.0,1.0,0.0,False,corrected,1,,no_tests,0,,1.0,10,195.783,4346,28984,27595
-openrouter/deepseek/deepseek-v4.1-flash,omitted,offered,buggy-java-jml-eiffel,prime_numbers,prime_numbers_6,1,1.0,1.0,1.0,0.0,1.0,0.0,False,corrected,0,1.0,same_text,0,,,0,436.156,4364,32187,30799
+openrouter/deepseek/deepseek-v4.1-flash,omitted,offered,buggy-java-jml-eiffel,prime_numbers,prime_numbers_6,1,1.0,1.0,1.0,0.0,1.0,0.0,False,corrected,1,1.0,same_text,0,,1.0,10,436.156,4364,32187,30799
 openrouter/deepseek/deepseek-v4.1-flash,omitted,offered,buggy-java-jml-eiffel,prime_numbers,prime_numbers_7,1,1.0,1.0,1.0,0.0,1.0,0.0,False,corrected,1,1.0,same_text,0,,1.0,10,519.73,4271,25366,23982
 openrouter/deepseek/deepseek-v4.1-flash,omitted,offered,buggy-java-jml-eiffel,prime_numbers,prime_numbers_8,1,1.0,0.0,0.0,0.0,0.0,0.0,False,changed_contract,1,,not_applicable,0,,1.0,10,192.676,4326,27375,26239
 openrouter/deepseek/deepseek-v4.1-flash,omitted,offered,buggy-java-jml-eiffel,prime_numbers,prime_numbers_9,1,1.0,1.0,1.0,0.0,1.0,0.0,False,corrected,1,1.0,same_text,0,,1.0,10,196.59,4251,22911,21523

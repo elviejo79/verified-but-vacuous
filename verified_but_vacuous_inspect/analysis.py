@@ -100,16 +100,21 @@ def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 }
                 continue
             rounds = sample.store.get("rounds", [])
+            # A sample that lost its store (one of the full runs, in a resume) has no rounds here.
+            # The scores of the run are in the log: surface_a has the rounds, solved has the end of the attempt.
+            scored = (sample.scores["surface_a"].metadata or {}) if "surface_a" in sample.scores and not rounds else {}
+            used = len(rounds) or scored.get("rounds_used") or 0
+            ended = sample.scores["solved"].answer if "solved" in sample.scores else None
             # report: whether the prompt offered the report of a contract error (the default) or not
             run = {"model": log.eval.model, "contract_rule": args.get("contract_rule", "stated"),
                    "report": "offered" if args.get("offer_report", True) else "not offered"}
             key = run | key | {"epoch": sample.epoch}
             attempts[tuple(key.values())] = key | {name: float(sample.scores[name].value) for name in MEASURES if name in sample.scores} | {
-                "reported": float(bool(rounds) and rounds[-1]["state"] == "report"),
+                "reported": float(rounds[-1]["state"] == "report" if rounds else ended in ("reported", "wrong_report")),
                 # where the bug is and how the attempt ended, from the scorer `solved`; absent in a log of before that
                 "contract_bug": (sample.scores["solved"].metadata or {}).get("contract_bug") if "solved" in sample.scores else None,
-                "outcome": sample.scores["solved"].answer if "solved" in sample.scores else None,
-                "rounds": len(rounds),
+                "outcome": ended,
+                "rounds": used,
                 # Surface C by generated tests: 1 same behavior, 0 different, none when it was not measured
                 "surface_c": {"same_text": 1.0, "same": 1.0, "different": 0.0}.get(surface_c_outcome(sample), np.nan),
                 "surface_c_outcome": surface_c_outcome(sample),
@@ -118,8 +123,9 @@ def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 "surface_c_differences": " ".join((sample.scores["surface_c"].metadata or {}).get("differences") or {})
                 if "surface_c" in sample.scores else None,
                 # 1-based round at which the answer verified; none when it never did
-                "verified_at_round": len(rounds) if rounds and rounds[-1]["verified"] else np.nan,
-                "max_rounds": sample.store.get("max_rounds", len(rounds)),
+                "verified_at_round": len(rounds) if rounds and rounds[-1]["verified"]
+                else scored["first_verified_round"] + 1 if scored.get("first_verified_round") is not None else np.nan,
+                "max_rounds": sample.store.get("max_rounds", len(rounds) if rounds else args.get("max_rounds", 10)),
                 # for the figures of the eiffel-tools paper: time and tokens of the attempt
                 "seconds": sample.total_time,
                 "input_tokens": sum(used.input_tokens for used in (sample.model_usage or {}).values()),
@@ -127,7 +133,7 @@ def load(log_dir: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
                 "reasoning_tokens": sum(used.reasoning_tokens or 0 for used in (sample.model_usage or {}).values()),
             }
             for model, used in (sample.model_usage or {}).items():
-                usage.append({"model": model, "dataset": args["dataset"], "bug": sample.id, "rounds": len(rounds),
+                usage.append({"model": model, "dataset": args["dataset"], "bug": sample.id, "rounds": used,
                               "input_tokens": used.input_tokens, "output_tokens": used.output_tokens})
     return pd.DataFrame(checks.values()), pd.DataFrame(attempts.values()), pd.DataFrame(usage)
 

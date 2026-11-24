@@ -330,7 +330,7 @@ return org(pd.DataFrame(rows))
 #+RESULTS:
 | model               | dataset                | contract_rule | fixed |  by 1 |  by 2 |  by 3 |  by 4 |  by 5 |  by 6 |  by 7 |  by 8 |  by 9 | by 10 |
 |---------------------+------------------------+---------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------|
-| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |   482 |  86.5 |  92.7 |  96.1 |  98.1 |  98.8 |  99.0 |  99.4 |  99.6 | 100.0 | 100.0 |
+| deepseek-v4.1-flash | buggy-java-jml-eiffel  | omitted       |   483 |  86.5 |  92.8 |  96.1 |  98.1 |  98.8 |  99.0 |  99.4 |  99.6 | 100.0 | 100.0 |
 | deepseek-v4.1-flash | buggy-java-jml-eiffel  | stated        |   468 |  92.7 |  97.6 |  99.4 |  99.6 |  99.8 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
 | deepseek-v4.1-flash | maple-recursive-eiffel | omitted       |    24 |  95.8 |  95.8 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
 | deepseek-v4.1-flash | maple-recursive-eiffel | stated        |    26 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |

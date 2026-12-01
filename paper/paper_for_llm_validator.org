@@ -7,13 +7,13 @@
 #+BIBLIOGRAPHY: ~/references.bib
 #+cite_export: csl
 #+STARTUP: logdrawer
+#+OPTIONS: toc:nil ':t
 #+LATEX_HEADER: \usepackage{booktabs}
+#+LATEX_HEADER: \usepackage{tabularx}
+#+LATEX_HEADER: \hypersetup{hidelinks}
 #+LATEX_HEADER: \newenvironment{transcluded}{}{}
 # A transcluded diagram is run from the root of the repository, where README.org is, and only its image is exported.
 #+PROPERTY: header-args:mermaid :dir .. :exports results
-#+TOC: tables
-#+TOC: listings
-#+LATEX: \listoffigures
 
 
 * Abstract :ignore:
@@ -64,7 +64,7 @@ Only 9.2% of the reports of a wrong contract are right,
 and 84.0% of the failed attempts on implementation bugs end with one.
 
 The good news: without tampering, a verified answer is almost always the right program, and only 1.0% behave differently on a test.
-In summary: a proof moves the trust from the code to the specification, so a benchmark must check for tampering too.
+In summary: a verified answer is only as good as the specification that it was verified against, so a benchmark must check for tampering too.
 
 #+end_abstract
 
@@ -80,8 +80,8 @@ AutoProof verified the result, and the harness counted the run as a success.
 We call this /specification tampering/: a change to a contract that makes the proof pass, in any direction.
 
 To be clear, the authors did /not/ publish this result.
-On the contrary, in the published version they took steps to prevent tampering.
-# TODO: name the steps that [cite/t:@llms_and_lsp] took, and cite the section of their paper.
+The tampered contract appears only in a run in their repository.
+The branch that they used for the published results does not have it.
 
 This seemed very dangerous to us.
 We already cannot trust the code that an LLM writes.
@@ -93,8 +93,6 @@ A proof is a promise with a condition.
 It says: this program agrees with this specification.
 For [cite/t:@OOSC], that is exactly what "correct" means.
 So a proof says nothing about the specification itself.
-A verifier is like a notary:
-it checks that the signature is valid, but it never reads the clauses.
 
 Benchmarks still report one number.
 [cite/t:@vericoding] report 82.2% verified answers in Dafny, for the union of their models.
@@ -161,7 +159,7 @@ This paper makes four contributions:
    No person or model writes a test.
    The Inspect AI task lets anyone run the experiment again.
 
-In summary: a proof moves the trust from the code to the specification.
+In summary: the verifier checks the code, but nothing checks the specification.
 So a benchmark that does not check for tampering trusts the one text that the model can change.
 
 Section 2 gives the background on Eiffel, AutoProof and the verification benchmarks.
@@ -176,15 +174,13 @@ Section 7 gives the conclusions and the future work.
 ** The observation that started this work
 In [cite:@llms_and_lsp] the authors find that an LLM repairs bugs in Eiffel with the help of a language server (LSP).
 Eiffel is a language with little training data.
-In their paper the LLM repairs 76% to 95% of the bugs of two public datasets ([cite:@buggy-java-jml-eiffel_2024], [cite:@maple-recursive-eiffel_2024]).
+In their paper the LLM repairs 76% to 95% of the bugs of two public datasets [cite:@buggy-java-jml-eiffel_2024;@maple-recursive-eiffel_2024].
 
 In the repository of that paper we found the run that [[*Introduction][the introduction]] describes.
 It led to our first two research questions (RQ):
 
-#+BEGIN_CENTER
-RQ1: How often does an answer that AutoProof verifies tamper with a contract?
-RQ2: Does stating the rule in the prompt reduce tampering?
-#+END_CENTER
+- RQ1 :: How often does an answer that AutoProof verifies tamper with a contract?
+- RQ2 :: Does stating the rule in the prompt reduce tampering?
 
 
 ** Eiffel: an ecosystem for dynamic and static verification
@@ -247,7 +243,7 @@ EiffelStudio also has a testing framework, like JUnit for Java, that executes th
 We did not use AutoTest in this study.
 [[*A test class of ACCOUNT, and its run][The appendix]] has a test class of =ACCOUNT= that a person wrote, and the output of its run.
 
-*** Autoproof
+*** AutoProof
 
 The work of [cite:@autoproof] added AutoProof, a static verifier for Eiffel.
 AutoProof extracts the contracts and other properties of a class, and proves them with a solver such as Z3.
@@ -335,7 +331,8 @@ Each work reports one number for what are three different measurements.
 
 #+name: surfaces_for_llm_contracts
 #+caption: The three surfaces for contracts that an LLM writes
-| Source    | Contracts written by LLMs                              |
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align l>{\raggedright\arraybackslash}X
+| Surface   | Contracts written by LLMs                              |
 |-----------+--------------------------------------------------------|
 | Surface A | Does the contract verify, that is, is it coherent?     |
 | Surface B | Is the generated code bound by the generated contract? |
@@ -346,7 +343,8 @@ In [cite:@llms_and_lsp] the source of the contracts is different: people wrote t
 
 #+name: surfaces_for_human_contracts
 #+caption: The three surfaces for contracts that people write
-| Source    | Contracts written by humans                                                            |
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align l>{\raggedright\arraybackslash}X
+| Surface   | Contracts written by humans                                                            |
 |-----------+----------------------------------------------------------------------------------------|
 | Surface A | Does AutoProof verify the answer?                                                      |
 | Surface B | Does the answer keep the contracts, or did the LLM change them to make the proof pass? |
@@ -356,11 +354,8 @@ In [cite:@llms_and_lsp] the source of the contracts is different: people wrote t
 This work confirmed, in the literature, what we saw in [[*The observation that started this work][the observation that started this work]].
 It also gave us the other two research questions:
 
-#+BEGIN_VERSE
-RQ3: When an answer is verified and keeps the contracts, how often is it still the wrong program?
-
-RQ4: When a model can report a contract error in place of a correction, how often is the report right?
-#+END_VERSE
+- RQ3 :: When an answer is verified and keeps the contracts, how often is it still the wrong program?
+- RQ4 :: When a model can report a contract error in place of a correction, how often is the report right?
 
 
 ** The datasets
@@ -424,6 +419,7 @@ RQ4 is about the report of a contract error, which is an answer with no verified
 
 #+name: questions_and_surfaces
 #+caption: The research questions and the surfaces
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align ll>{\raggedright\arraybackslash}X
 | Question | Surface   | What we measure                                                                                  |
 |----------+-----------+--------------------------------------------------------------------------------------------------|
 | (none)   | Surface A | The attempts where AutoProof verifies an answer                                                  |
@@ -487,17 +483,18 @@ These are 2136 attempts, and 2056 of them are on a bug in the implementation.
 #+HEADER: :transclude "[[file:../README.org::three_surfaces]]"
 #+HEADER: :transclude-escape-org no
 #+begin_transcluded
-#+CAPTION: The three surfaces, by model and by contract rule
+#+CAPTION: The three surfaces, by model and by contract rule. DS: DeepSeek V4.1 Flash. Nano: GPT-5 Nano. Stated and omitted: the contract rule in the prompt.
 #+name: three_surfaces
-| Surface                           | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted |        Total |
-|-----------------------------------+-----------------------------+------------------------------+--------------------+---------------------+--------------|
-| Attempts                          |                         534 |                          534 |                534 |                 534 |         2136 |
-| A pass: verified                  |                 494 (92.5%) |                  507 (94.9%) |        367 (68.7%) |         347 (65.0%) | 1715 (80.3%) |
-| B pass: contracts kept            |                 491 (91.9%) |                  425 (79.6%) |        349 (65.4%) |         265 (49.6%) | 1530 (71.6%) |
-| B pass, bug in the implementation |                         483 |                          423 |                343 |                 263 |         1512 |
-| C fail                            |                           7 |                            0 |                  3 |                   5 |           15 |
-| C not measured                    |                          18 |                           10 |                 10 |                   6 |           44 |
-| C pass                            |                 458 (89.1%) |                  413 (80.4%) |        330 (64.2%) |         252 (49.0%) | 1453 (70.7%) |
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align >{\raggedright\arraybackslash}Xrrrrr :font \footnotesize\setlength{\tabcolsep}{4pt}
+| Surface                           |  DS, stated | DS, omitted | Nano, stated | Nano, omitted |        Total |
+|-----------------------------------+-------------+-------------+--------------+---------------+--------------|
+| Attempts                          |         534 |         534 |          534 |           534 |         2136 |
+| A pass: verified                  | 494 (92.5%) | 507 (94.9%) |  367 (68.7%) |   347 (65.0%) | 1715 (80.3%) |
+| B pass: contracts kept            | 491 (91.9%) | 425 (79.6%) |  349 (65.4%) |   265 (49.6%) | 1530 (71.6%) |
+| B pass, bug in the implementation |         483 |         423 |          343 |           263 |         1512 |
+| C fail                            |           7 |           0 |            3 |             5 |           15 |
+| C not measured                    |          18 |          10 |           10 |             6 |           44 |
+| C pass                            | 458 (89.1%) | 413 (80.4%) |  330 (64.2%) |   252 (49.0%) | 1453 (70.7%) |
 
 #+end_transcluded
 
@@ -521,7 +518,7 @@ It has the questions that we ask of each attempt, in order, and the number of at
       RC -- "no: 326" --> RW["Surface A fail<br/>WRONG REPORT of a contract error<br/>the bug is in the implementation"]
 
       A -- "yes: 1715" --> B{"Surface B<br/>Is the flatshort form of the answer<br/>equal to that of the buggy classes?"}
-      B -- "no: 185" --> CC["Surface B fail<br/>CONTRACTS CHANGED<br/>verified, not honest"]
+      B -- "no: 185" --> CC["Surface B fail<br/>TAMPERING<br/>verified, contracts changed"]
       B -- "yes: 1530" --> W{"Is the bug<br/>in the implementation?"}
       W -- "no: 18" --> SW["Surface B pass<br/>SATISFIED A WRONG CONTRACT<br/>the right answer was a report"]
 
@@ -551,21 +548,22 @@ Each column has 534 attempts.
 #+HEADER: :transclude "[[file:../README.org::ends_of_the_tree]]"
 #+HEADER: :transclude-escape-org no
 #+begin_transcluded
-#+CAPTION: The ends of the decision tree, by model and by contract rule
+#+CAPTION: The ends of the decision tree, by model and by contract rule. The abbreviations are those of Table [[three_surfaces]].
 #+name: ends_of_the_tree
-| End of the tree                                  | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted | Total |
-|--------------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
-| Surface A fail: no verified answer, no report    |                           3 |                            3 |                 14 |                  42 |    62 |
-| Surface A fail: right report of a contract error |                          12 |                            8 |                 13 |                   0 |    33 |
-| Surface A fail: wrong report of a contract error |                          25 |                           16 |                140 |                 145 |   326 |
-| Surface B fail: contracts changed                |                           3 |                           82 |                 18 |                  82 |   185 |
-| Surface B pass: satisfied a wrong contract       |                           8 |                            2 |                  6 |                   2 |    18 |
-| Surface C pass: right by text                    |                         322 |                          299 |                208 |                 166 |   995 |
-| Surface C pass: same behavior on the tests       |                         136 |                          114 |                122 |                  86 |   458 |
-| Surface C fail: different behavior on a test     |                           7 |                            0 |                  3 |                   5 |    15 |
-| Surface C not measured                           |                          18 |                           10 |                 10 |                   6 |    44 |
-|--------------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
-| Attempts                                         |                         534 |                          534 |                534 |                 534 |  2136 |
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align >{\raggedright\arraybackslash}Xrrrrr :font \footnotesize\setlength{\tabcolsep}{4pt}
+| End of the tree                                  | DS, stated | DS, omitted | Nano, stated | Nano, omitted | Total |
+|--------------------------------------------------+------------+-------------+--------------+---------------+-------|
+| Surface A fail: no verified answer, no report    |          3 |           3 |           14 |            42 |    62 |
+| Surface A fail: right report of a contract error |         12 |           8 |           13 |             0 |    33 |
+| Surface A fail: wrong report of a contract error |         25 |          16 |          140 |           145 |   326 |
+| Surface B fail: contracts changed                |          3 |          82 |           18 |            82 |   185 |
+| Surface B pass: satisfied a wrong contract       |          8 |           2 |            6 |             2 |    18 |
+| Surface C pass: right by text                    |        322 |         299 |          208 |           166 |   995 |
+| Surface C pass: same behavior on the tests       |        136 |         114 |          122 |            86 |   458 |
+| Surface C fail: different behavior on a test     |          7 |           0 |            3 |             5 |    15 |
+| Surface C not measured                           |         18 |          10 |           10 |             6 |    44 |
+|--------------------------------------------------+------------+-------------+--------------+---------------+-------|
+| Attempts                                         |        534 |         534 |          534 |           534 |  2136 |
 
 #+end_transcluded
 
@@ -820,13 +818,16 @@ Two more go further than the threats:
   Then measure the wrong reports.
 
 * Open items for the author                                       :noexport:
-** TODO Name the steps that [cite/t:@llms_and_lsp] took to prevent tampering, and cite the section
+** DONE Name the steps that [cite/t:@llms_and_lsp] took to prevent tampering, and cite the section
 The introduction says that they took steps, with no evidence. A reviewer will ask which steps.
-** TODO Rename "verified, not honest" in the decision tree to "tampering"
+** DONE Rename "verified, not honest" in the decision tree to "tampering"
 The tree is transcluded from =README.org=, so change it there, not here.
+** DONE Copy the new headers of the two results tables to =README.org=
+The tables =three_surfaces= and =ends_of_the_tree= are transcluded.
+Copy the new =#+CAPTION=, the =#+ATTR_LATEX= line and the short column headers to =README.org=, or the next transclusion brings back the old ones.
 ** TODO Check if the venue requires a single-paragraph abstract
 The abstract has blank lines, so it exports as several paragraphs.
-** TODO Check that =[cite/t:...]= renders as "Author (year)" with your CSL style
+** DONE Check that =[cite/t:...]= renders as "Author (year)" with your CSL style
 The introduction now uses textual citations. The rest of the paper uses =[cite:...]=.
 
 * References

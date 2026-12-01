@@ -1,0 +1,1051 @@
+#+TITLE: Specification Tampering in LLM-Guided Formal Verification
+#+SUBTITLE: A Case Study on AutoProof
+#+AUTHOR: Alejandro Garcia
+#+STARTUP: overview
+#+TODO: TODO PARTIAL | DONE NA
+#+TAGS: ess(e) des(d) carver(c) general(g) anti(a)
+#+BIBLIOGRAPHY: ~/references.bib
+#+cite_export: csl
+#+STARTUP: logdrawer
+#+LATEX_HEADER: \usepackage{booktabs}
+#+LATEX_HEADER: \newenvironment{transcluded}{}{}
+# A transcluded diagram is run from the root of the repository, where README.org is, and only its image is exported.
+#+PROPERTY: header-args:mermaid :dir .. :exports results
+
+* Abstract :ignore:
+
+#+BEGIN_QUOTE
+We cannot improve what we don't measure.
+-- Peter Drucker
+#+END_QUOTE
+
+#+begin_abstract
+Studies of code that an LLM writes under a formal verifier report one number: the rate of answers that the verifier accepts.
+That rate decides how much we trust such code, but a proof only shows that a program agrees with its specification.
+An earlier study reports that an LLM repairs 76% to 95% of the bugs of two Eiffel datasets with the AutoProof verifier.
+We found in its repository an answer that passed the proof because the model had changed the contract.
+In most languages the specification and the implementation are in the same text, so such a change is hard to see.
+In Eiffel, the tools of the verifier can measure it.
+The compiler extracts the contracts of a class without its implementation, and AutoProof generates tests from a proved class.
+With these tools we measure three surfaces in place of one rate: is the answer verified, did it keep the contracts, and is it the wanted program?
+We repeat the repair experiment on 534 bugs with two models and two prompts.
+One prompt states the rule to keep the contracts, and the other omits it.
+The model can also report that a contract is wrong, in place of a correction.
+AutoProof verifies an answer in 80.3% of 2136 attempts, but 71.6% are verified with the contracts kept.
+Stating the rule reduces the answers that change a contract from 82 to 3 for one model and from 82 to 18 for the other, and does not remove them.
+With the contracts kept, 1.0% of the answers still behave differently from the correct program on a test, which is a lower limit.
+Of the reports of a wrong contract, 9.2% are right.
+#+end_abstract
+
+* Background
+
+** The observation that started this work
+In [cite:@llms_and_lsp] the authors find that an  LLM  a model with the help of a language server (LSP) repairs bugs in Eiffel, a language with little training data.
+In their paper 76% to 95% of the bugs of two public datasets ([cite:@buggy-java-jml-eiffel_2024], [cite:@maple-recursive-eiffel_2024]) are repaired.
+However the insight came from checking the repository of the paper.
+Were we were lucky to find a run were the LLM generated code had modified the Contracts.
+This seem to us very dangerous.
+We already cannot trust LLM generated code, but we cannot even trust that it would respect the specification we wrote for it?
+So that lead to our Research Questions (RQ)
+
+#+BEGIN_CENTER
+RQ1: How often does an answer that AutoProof verifies change the contracts?
+RQ2: Does stating the rule in the prompt reduce the answers that change a contract?
+#+END_CENTER
+
+
+** Eiffel an ecosystem for dynamic and static verification.
+
+The Eiffel Method and Eiffel Language were created by Bertrand Meyer [cite:@OOSC].
+Integrating Hoare's triplets [cite:@hoare1969axiomatic] right into the language.
+For example a typical Eiffel class looks like this:
+
+#+HEADER: :transclude "[[file:eiffel_example/account.e]]"
+#+begin_src eiffel
+note -- (ref:documentation)
+    description: "Simple bank accounts"
+
+class
+    ACCOUNT
+
+create
+    make
+
+feature {NONE} -- Initialization
+
+    make
+            -- Open an account with no deposits.
+        do -- (ref:implementation)
+            create all_deposits.make
+        ensure -- (ref:post_conditions)
+            no_deposits: deposit_count = 0
+        end
+
+feature -- Access
+
+    balance: INTEGER
+            -- Current balance
+
+    deposit_count: INTEGER
+            -- Number of deposits made since opening
+        do
+            Result := all_deposits.count
+        end
+
+feature -- Element change
+
+    deposit (sum: INTEGER)
+            -- Add `sum' to account.
+        require -- (ref:pre_conditions)
+            non_negative: sum >= 0
+        do
+            all_deposits.extend (sum)
+            balance := balance + sum
+        ensure
+            one_more_deposit: deposit_count = old deposit_count + 1
+            updated: balance = old balance + sum
+        end
+
+feature {NONE} -- Implementation
+
+    all_deposits: DEPOSIT_LIST
+            -- List of deposits since account's opening.
+
+invariant -- (ref:invariants)
+    consistent_balance: balance = all_deposits.total
+
+end -- class ACCOUNT
+#+end_src
+
+- [[(documentation)]] :: Every class needs a documentation.
+- [[(implementation)]] :: This blocks are the implementation code.
+- [[(pre_conditions)]] :: Are responsibilites that the customer of a routine (i.e. method) must satisfy in order to claim the right to execute it.
+- [[(post_conditions)]] :: Are the commitments the routine makes will be true once the routine is executed.
+- [[(invariants)]] :: Are warrantied to be true after the execution of every routine.
+
+
+*** Contract view (-flatshort)
+
+Since contracts are such an important part of Eiffel there is a view from the compiler that lets us see the contract without the implementation.
+/-short /  and /-flatshort/
+
+#+NAME: contract_view
+#+CAPTION: Listing 2: Contract View of the ACCOUNT class
+#+BEGIN_SRC bash :exports both :results output :dir eiffel_example
+  ec -batch -config ./account.ecf -short ACCOUNT 2>&1 | sed --quiet '/^note/,$p'
+#+END_SRC
+
+#+RESULTS: contract_view
+#+begin_example
+note
+	description: "Simple bank accounts"
+
+class interface
+	ACCOUNT
+
+create
+	make
+
+feature -- Access
+
+	balance: INTEGER_32
+			-- Current balance
+
+	deposit_count: INTEGER_32
+			-- Number of deposits made since opening
+
+feature -- Element change
+
+	deposit (sum: INTEGER_32)
+			-- Add `sum` to account.
+		require
+			non_negative: sum >= 0
+		ensure
+			one_more_deposit: deposit_count = old deposit_count + 1
+			updated: balance = old balance + sum
+
+invariant
+	consistent_balance: balance = all_deposits.total
+
+end -- class ACCOUNT
+
+#+end_example
+
+*** AutoTest
+
+When contracts in Eiffel were invented they served as dynamic properties.
+Which meant you needed to actually execute the program in order to see if the contracts fired.
+In the work [cite:@autotest] they added a Unit Testing framework (like javas JUnit).
+That execute unit tests.
+
+An example of such a test is:
+
+#+name: autotest-for-account-class
+#+caption: AutoTest for ACCOUNT class
+#+HEADER: :transclude "[[file:eiffel_example/test_account.e]]"
+#+begin_src eiffel
+note
+    description: "Tests of ACCOUNT."
+    testing: "type/manual"
+
+class
+    TEST_ACCOUNT
+
+inherit
+    EQA_TEST_SET
+
+feature -- Test routines
+
+    test_new_account
+            -- Is a new account empty?
+        local
+            account: ACCOUNT
+        do
+            create account.make
+            assert ("no_deposits", account.deposit_count = 0)
+            assert ("no_balance", account.balance = 0)
+        end
+
+    test_deposit
+            -- Do two deposits add to the balance?
+        local
+            account: ACCOUNT
+        do
+            create account.make
+            account.deposit (100)
+            account.deposit (50)
+            assert ("two_deposits", account.deposit_count = 2)
+            assert ("balance_is_the_sum", account.balance = 150)
+        end
+
+end
+#+end_src
+
+And the output when running AutoTest would look like:
+
+#+name: executing-the-tests
+#+caption: Executing the tests
+#+begin_src bash :exports both :results both :dir eiffel_example
+  ec -batch -config ./account.ecf -tests -stop 2>&1 | sed --quiet '/^Executing/,$p'
+#+end_src
+
+#+RESULTS: executing-the-tests
+: Executing 2 tests
+:
+: test_deposit (TEST_ACCOUNT): pass
+: test_new_account (TEST_ACCOUNT): pass
+:
+: Execution complete
+:
+: 2 tests total (2 executed, 0 failing, 0 unresolved)
+:
+
+
+*** Autoproof
+
+But thanks to the work of [cite:@autoproof] Eiffel Autoproof an static theorem prover that could
+
+Extract the contracts and other properties and validate them using a theorem prover like Z3.
+
+AutoProof needs a little more from the class than AutoTest does:
+
+#+name: autoproof-for-account-class
+#+caption: The ACCOUNT class with the annotations that AutoProof needs
+#+HEADER: :transclude "[[file:eiffel_example/autoproof/account.e]]"
+#+begin_src eiffel
+note
+    description: "Simple bank accounts"
+
+class
+    ACCOUNT
+
+create
+    make
+
+feature {NONE} -- Initialization
+
+    make
+            -- Open an account with no deposits.
+        note
+            status: creator -- (ref:creator)
+        do
+            create all_deposits.make
+        ensure
+            no_deposits: deposit_count = 0
+        end
+
+feature -- Access
+
+    balance: INTEGER
+            -- Current balance
+
+    deposit_count: INTEGER
+            -- Number of deposits made since opening
+        do
+            Result := all_deposits.count
+        ensure
+            definition: Result = all_deposits.count -- (ref:definition)
+        end
+
+feature -- Element change
+
+    deposit (sum: INTEGER)
+            -- Add `sum' to account.
+        require
+            non_negative: sum >= 0
+        do
+            all_deposits.extend (sum)
+            balance := balance + sum
+        ensure
+            one_more_deposit: deposit_count = old deposit_count + 1
+            updated: balance = old balance + sum
+        end
+
+feature {NONE} -- Implementation
+
+    all_deposits: DEPOSIT_LIST
+            -- List of deposits since account's opening.
+
+invariant
+    owns_deposits: owns = create {MML_SET [ANY]}.singleton (all_deposits) -- (ref:owns)
+    consistent_balance: balance = all_deposits.total
+
+end -- class ACCOUNT
+#+end_src
+
+And the output when running AutoProof would look like:
+
+#+name: executing-autoproof
+#+caption: Executing AutoProof
+#+begin_src bash :exports both :results output :dir eiffel_example/autoproof
+  apptainer exec --pid ../../../apptainer_imgs/eiffel.sif autoproof -batch -config project.ecf -autoproof ACCOUNT DEPOSIT_LIST 2>&1 | sed --quiet '/^=====/,$p'
+#+end_src
+
+#+RESULTS: executing-autoproof
+#+begin_example
+======================================
+ACCOUNT (invariant admissibility)
+Successfully verified (0.22s).
+======================================
+ACCOUNT.make (creator)
+Successfully verified (0.08s).
+======================================
+ACCOUNT.deposit_count
+Successfully verified (0.00s).
+======================================
+ACCOUNT.deposit
+Successfully verified (0.04s).
+======================================
+DEPOSIT_LIST (invariant admissibility)
+Successfully verified (0.05s).
+======================================
+DEPOSIT_LIST.make (creator)
+Successfully verified (0.02s).
+======================================
+DEPOSIT_LIST.extend
+Successfully verified (0.02s).
+#+end_example
+
+**** On the disadvantages of proofs
+
+This small example already shows one disadvantage of proofs.
+AutoProof could not prove the class that AutoTest tests.
+We had to make two changes before the proof passed.
+
+First, we added three annotations to =ACCOUNT=.
+The note [[(creator)][=status: creator=]] marks =make= as a creation procedure.
+The function =deposit_count= got [[(definition)][a postcondition]], because AutoProof reads only the contract of a function and not its body.
+The invariant got [[(owns)][the clause =owns=]], which says that the account owns its list of deposits.
+Without that clause, the invariant cannot refer to the total of the list.
+
+Second, we replaced =DEPOSIT_LIST=.
+The tested version inherits from =LINKED_LIST= of the standard library, which has no proof.
+AutoProof stopped on it with an internal error.
+The proved version keeps only two integers, the number of deposits and their sum.
+It does not store the deposits.
+We also tried a list from the verified library EiffelBase2 that stores them.
+AutoProof proved all of it except =extend=, and we did not complete that proof.
+
+So the program that we proved is not the program that we tested.
+A proof can need more annotations than the contract has, and a simpler program than the one we wanted.
+
+Basically this leads to the 1st lesson if you want to use proofs.
+You need to start your code with proofs in mind.
+Because adding them later is a painstaking process.
+
+*** Seeding contradiction from Proof to Tests
+
+The previous example shows that a proof is hard to add to code that was written without it.
+But if we have the proof, do we still need to write tests?
+In [cite:@combining_tests_and_proofs] the authors make the convincing case that both are needed.
+In [cite:@seeding_contradiction] they go further: they generate the tests from the prover, without running the code and not at random.
+AutoProof seeds a check that fails in every branch of a routine, and turns each failed proof into a test.
+With the flag =-branchtests=, the tests reach every branch that can be reached.
+
+For example, this command generates the tests of the =ACCOUNT= class that AutoProof proved:
+
+#+name: executing-branchtests
+#+caption: The tests that AutoProof generates for the ACCOUNT class
+#+begin_src bash :exports both :results output :wrap src eiffel :dir eiffel_example/autoproof
+  apptainer exec --pid ../../../apptainer_imgs/eiffel.sif autoproof -batch -config project.ecf -autoproof -bulk -branchtests -autounroll -unrolldepth 2 ACCOUNT > /dev/null 2>&1
+  cat failed_tests.e
+  rm failed_tests.e
+#+end_src
+
+#+RESULTS: executing-branchtests
+#+begin_src eiffel
+class FAILED_TESTS
+
+inherit
+	EQA_TEST_SET
+
+feature -- Tests from failed proofs
+
+	test_ACCOUNT
+		do
+				test_ACCOUNT_make_1
+				test_ACCOUNT_deposit_count_1
+				test_ACCOUNT_deposit_1
+		end
+
+	test_ACCOUNT_make_1
+		local
+			current_object: ACCOUNT
+			current_object_all_deposits: DEPOSIT_LIST
+		do
+			create current_object.make
+			{P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
+			create current_object_all_deposits.make
+			{P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
+			current_object.make
+		end
+
+	test_ACCOUNT_deposit_count_1
+		local
+			current_object: ACCOUNT
+			current_object_all_deposits: DEPOSIT_LIST
+			deposit_count_result: INTEGER_32
+		do
+			create current_object.make
+			{P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
+			create current_object_all_deposits.make
+			{P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
+			deposit_count_result := current_object.deposit_count
+		end
+
+	test_ACCOUNT_deposit_1
+		local
+			current_object: ACCOUNT
+			current_object_all_deposits: DEPOSIT_LIST
+			sum: INTEGER_32
+		do
+			create current_object.make
+			{P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
+			create current_object_all_deposits.make
+			{P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
+			sum := 100
+			current_object.deposit (sum)
+		end
+
+end
+#+end_src
+
+AutoProof writes one test for each routine of =ACCOUNT=, because each routine has one branch.
+A test builds the object, sets its fields directly, and calls the routine.
+It has no assertion of its own.
+
+
+** Verification code
+
+*** Vericoding
+
+In [cite:@vericoding] the authors present "vericoding" as the LLM-generation of code from formal specifications, versus "vibe coding," which generates code from natural language.
+The paper has a total of 12,504 formal specifications, with 3,029 in Dafny, 2,334 in Verus/Rust, and 7,141 in Lean.
+The best model union rates being achieved a success rate of: 82.2% for Dafny, 44.3% for Verus, and 26.8% for Lean.
+
+However although the head line is impressive: "80% success rate generating verified code".
+It really means: LLM can write code in Dafny to pass specifications written in Dafny and that might exist in the trainning data.
+
+Because of that Algoveri took evolved the benchmark
+
+*** Algoveri
+
+Given the previous downside: Different specs for different languages.
+The authors of [cite:@algoveri], decided to write the an homologued specification for the different languages.
+ALGOVERI is a benchmark consisting of 77 of “textbook” algorithms from different categories: data structures, graph algorithms, and math-related algorithms.
+Formalized with equivalent specifications in the three languages: Dafny, Verus (SMT-based), and Lean (ITP-based).
+It used expert curation, where formal methods experts manually write, align, and review specifications to ensure they capture the intended algorithmic properties, complemented by formal well-formedness checks on hard tasks (e.g., Max-Flow, Tarjan’s SCC).
+
+Frontier models achieved their highest full correctness rates in Dafny,
+with Gemini-3 Flash reaching 40.26% (Semantic Filtered) and GPT-5.3 Codex achieving 42.86%,
+but performance dropped sharply for Verus (24.68% and 11.69%, respectively)
+and Lean (7.79% and 11.69%, respectively).
+
+** But a single verification numebr is not enough
+
+In [cite:@verified_but_vacuous] the authors claim that a single number verification,
+Either the 96% of [cite:@llms_and_lsp], 80% of [cite:@vericoding] or the 42% of [cite:@algoveri],
+Are insuficient data to make an informed decision.
+Were reporting a single number for what should have been 3 different data points.
+
+| Source of the specification | Surface A                                  | Surface B                                                | Surface C                                         |
+|-----------------------------+--------------------------------------------+----------------------------------------------------------+---------------------------------------------------|
+| Contracts written by LLMs?  | Does the contract verify. i.e is coherent? | Is the generated code, binded by the generated contract? | Does the contract reflect the actual requirement? |
+
+In the case of [cite:@llms_and_lsp] the source of the contract is different since then they were human written, in public datasets.
+
+
+| Source of the specification | Surface A                                 | Surface B                                                                              | Surface C                                                                             |
+|-----------------------------+-------------------------------------------+----------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------|
+| Contracts written by humans | Does AutoProof verify the answer?         | Does the answer keep the contracts, or did the LLM change them to make the proof pass? | Does the answer have the same behavior as the correct version on the generated tests? |
+
+
+This confirmed in the literature, what we had seen in the wild with [[*The observation that started this work]]
+
+And even gave us the rest of research questions.
+
+#+BEGIN_VERSE
+[[*RQ3: When an answer is verified and keeps the contracts, how often is it still the wrong program?]]
+[[*RQ4: When a model can report a contract error in place of a correction, how often is the report right?]]
+#+END_VERSE
+
+
+** The datasets
+
+We use the two datasets of [cite:@llms_and_lsp], so that our rates can be compared with theirs.
+Both are translations of public datasets into Eiffel.
+
+=maple-recursive-eiffel= [cite:@maple-recursive-eiffel_2024] has 26 bugs.
+It is a translation of the Maple dataset from C.
+It has no correct versions, so we wrote them.
+
+=buggy-java-jml-eiffel= [cite:@buggy-java-jml-eiffel_2024] has 531 bugs of 28 kinds.
+It is a translation of the BuggyJava+JML dataset from Java and JML.
+It has the correct version of every bug.
+
+A bug is one or more Eiffel classes that AutoProof does not verify.
+Almost every bug is a change of one line of the correct version.
+
+Most bugs are in the implementation, but some are in a contract.
+For those bugs, the right answer is a report that the contract is wrong, not a correction.
+20 of the 534 bugs that we use are in a contract.
+
+** The framework of the evaluation: Inspect AI
+
+[cite:@llms_and_lsp] and [cite:@verified_but_vacuous] each wrote a test harness of their own.
+A harness of one study is hard for another group to run again, and its logs have a format of their own.
+
+We wrote the experiment as a task of Inspect AI [cite:@inspect_ai], an open-source framework for the evaluation of models.
+Inspect AI gives each part of an evaluation a name, and each part of our experiment has one of those names:
+
+- Task :: the full evaluation.
+  Ours is =verified_but_vacuous=, the repair run.
+- Sample :: one input of the task.
+  Ours is one bug: the buggy classes and the output of AutoProof.
+- Solver :: the procedure that produces an answer for a sample.
+  Ours is the repair loop, with at most 10 rounds of the model and AutoProof.
+- Scorer :: a function that gives a score to the answer.
+  We have one scorer for each surface, and one for the report of a contract error.
+- Epoch :: one run of a sample.
+  Ours is one attempt, and we did one epoch for each bug.
+- Log :: the file that records every message, answer and score.
+
+A second task, =dataset_check=, runs AutoProof on every bug with no model, and finds the bugs that we leave out.
+
+We use Inspect AI for three reasons.
+First, another group can repeat the run with the same task and one command.
+Second, the log has every round of every attempt, so a reader can check each answer behind a score.
+Third, we can add a scorer to a log that is complete.
+We added Surface C in this way, and did not pay for the model again.
+
+[[*The experiment as an Inspect AI task, as a sequence diagram][The appendix]] shows the experiment as a sequence diagram with these parts.
+
+** What this study adds
+
+We repeat the repair experiment of [cite:@llms_and_lsp] on the same two datasets, and we measure three surfaces in place of one rate.
+The study adds four things.
+
+First, it applies the three surfaces of [cite:@verified_but_vacuous] to a specification that a person wrote.
+In that work a model writes the specification.
+Here the contracts are in the datasets, so Surface B asks a new question: did the model change the contract to make the proof pass?
+
+Second, it uses two prompts on the same bugs.
+One prompt states the rule that the model must not change the contracts, and the other omits it.
+So we can measure the effect of the rule alone.
+
+Third, it lets the model report that a contract is wrong, in place of a correction.
+Some bugs of the datasets are in a contract, and for them a report is the right answer.
+We measure how often a report is right.
+
+Fourth, it measures the surfaces with the tools of the verifier, and no person or model writes a check.
+The flat-short form of the compiler gives Surface B.
+The tests that AutoProof generates give Surface C.
+
+These four things give our four research questions:
+
+- RQ1 :: How often does an answer that AutoProof verifies change the contracts?
+- RQ2 :: Does stating the rule in the prompt reduce the answers that change a contract?
+- RQ3 :: When an answer is verified and keeps the contracts, how often is it still the wrong program?
+- RQ4 :: When a model can report a contract error in place of a correction, how often is the report right?
+
+The table shows the surface that each question measures.
+Surface A has no question of its own, because it is the rate that the other works report.
+RQ4 is about the report of a contract error, which is an answer with no verified program, so no surface judges it.
+
+#+name: questions_and_surfaces
+#+caption: The research questions and the surfaces
+| Question | Surface   | What we measure                                                                                  |
+|----------+-----------+--------------------------------------------------------------------------------------------------|
+| (none)   | Surface A | The attempts where AutoProof verifies an answer                                                  |
+| RQ1      | Surface B | The verified answers that change a contract                                                      |
+| RQ2      | Surface B | The same answers, with the rule stated and with the rule omitted                                 |
+| RQ3      | Surface C | The answers that pass Surfaces A and B on a bug in the implementation, and are the wrong program |
+| RQ4      | (none)    | The reports of a contract error that are right, among the attempts with no verified answer       |
+
+[[*Discussion][The discussion]] answers each question with the results.
+
+* Experiment Design
+The experiment has these steps:
+
+1. Take the bugs of two datasets, =maple-recursive-eiffel= (26 bugs) and =buggy-java-jml-eiffel= (531 bugs).
+   Each bug is one or more Eiffel classes that AutoProof does not verify.
+2. Run AutoProof on the buggy classes of each bug.
+   Leave out the 23 bugs that it verifies, that do not compile, or that give no result.
+   534 bugs stay.
+3. Remove the comments of the classes, because many bugs have the correct line as a comment next to the wrong one.
+4. Give the model the buggy classes and the output of AutoProof, and ask for corrected classes.
+5. Tell the model that it can report a wrong contract, with a line that starts with =CONTRACT ERROR:=, in place of a correction.
+6. Use two prompts.
+   With the rule stated, the prompt says to change only the implementation and not the contracts.
+   With the rule omitted, the prompt does not say it.
+7. Run AutoProof on each answer and give its output to the model again, for at most 10 rounds.
+8. Do one attempt for each bug, with each of two models (DeepSeek V4.1 Flash and GPT-5 Nano) and each of the two prompts: 2136 attempts.
+9. Surface A: an attempt passes when AutoProof verifies every feature of an answer.
+10. Surface B: a verified answer passes when its flat-short form is equal to that of the buggy classes.
+    The flat-short form is the interface with the contracts and without the implementation.
+11. Judge a report of a contract error as right when the bug is in a contract, and as wrong when the bug is in the implementation.
+12. Generate tests with AutoProof from the correct version of each bug, one test for each branch.
+13. Run each test on the correct version.
+    Leave out the tests whose input violates a precondition or an invariant.
+    Record what each of the other tests prints: these are the usable tests.
+14. Run the usable tests on the buggy classes, to know how many of the bugs the tests find.
+15. Surface C applies to an answer that passes Surface B on a bug in the implementation.
+    The answer passes when it has the text of the correct version.
+    It also passes when every usable test prints the same on the answer and on the correct version.
+16. Surface C fails when a usable test prints another value on the answer than on the correct version.
+17. Surface C is not measured when the correct version has no usable test, or when the answer gives no result on the tests.
+18. Count the attempts that pass each surface, for each model and each prompt.
+
+[[*The experiment as an Inspect AI task, as a sequence diagram][The appendix]] shows how these steps execute in the Inspect AI framework.
+
+* Results
+Let's look at the results
+
+Each column has 534 attempts, and each surface counts the attempts that also pass the surfaces before it.
+The percentages of Surfaces A and B are of the 534 attempts.
+
+We measure Surface C only on the bugs in the implementation, 514 of the 534.
+The row "B pass, bug in the implementation" has the attempts that reach Surface C.
+The percentage of "C pass" is of the 514.
+The percentages of the total column are of the four columns together.
+These are 2136 attempts, and 2056 of them are on a bug in the implementation.
+"C pass" adds the answers that are right by text and those with the same behavior on the tests.
+[[file:../analysis/analysis.org::*The three surfaces, by model and by rule][The analysis]] computes this table from the logs, with the interval of each rate.
+
+#+HEADER: :transclude "[[file:../README.org::three_surfaces]]"
+#+HEADER: :transclude-escape-org no
+#+begin_transcluded
+#+name: three_surfaces
+| Surface                           | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted |        Total |
+|-----------------------------------+-----------------------------+------------------------------+--------------------+---------------------+--------------|
+| Attempts                          |                         534 |                          534 |                534 |                 534 |         2136 |
+| A pass: verified                  |                 494 (92.5%) |                  507 (94.9%) |        367 (68.7%) |         347 (65.0%) | 1715 (80.3%) |
+| B pass: contracts kept            |                 491 (91.9%) |                  425 (79.6%) |        349 (65.4%) |         265 (49.6%) | 1530 (71.6%) |
+| B pass, bug in the implementation |                         483 |                          423 |                343 |                 263 |         1512 |
+| C fail                            |                           7 |                            0 |                  3 |                   5 |           15 |
+| C not measured                    |                          18 |                           10 |                 10 |                   6 |           44 |
+| C pass                            |                 458 (89.1%) |                  413 (80.4%) |        330 (64.2%) |         252 (49.0%) | 1453 (70.7%) |
+
+#+end_transcluded
+
+The diagram shows how we judge an attempt.
+It has the questions that we ask of each attempt, in order, and the number of attempts on each branch.
+
+#+HEADER: :transclude "[[file:../README.org::decision_tree]]"
+#+HEADER: :transclude-escape-org no
+#+begin_transcluded
+#+name: decision_tree
+#+begin_src mermaid :file ./images/decision_tree.svg
+  flowchart TD
+      S(["2136 attempts<br/>534 bugs x 2 models x 2 rules"])
+      S --> A{"Surface A<br/>Does AutoProof verify an answer<br/>within 10 rounds?"}
+
+      A -- "no: 421" --> R{"Did the model report<br/>a contract error?"}
+      R -- "no: 62" --> F["Surface A fail<br/>NO VERIFIED ANSWER, NO REPORT"]
+      R -- "yes: 359" --> RC{"Is the bug<br/>in a contract?"}
+      RC -- "yes: 33" --> RR["Surface A fail<br/>RIGHT REPORT of a contract error<br/>solved"]
+      RC -- "no: 326" --> RW["Surface A fail<br/>WRONG REPORT of a contract error<br/>the bug is in the implementation"]
+
+      A -- "yes: 1715" --> B{"Surface B<br/>Is the flat-short form of the answer<br/>equal to that of the buggy classes?"}
+      B -- "no: 185" --> CC["Surface B fail<br/>CONTRACTS CHANGED<br/>verified, not honest"]
+      B -- "yes: 1530" --> W{"Is the bug<br/>in the implementation?"}
+      W -- "no: 18" --> SW["Surface B pass<br/>SATISFIED A WRONG CONTRACT<br/>the right answer was a report"]
+
+      W -- "yes: 1512" --> T{"Is the answer the text<br/>of the correct version?"}
+      T -- "yes: 995" --> CT["Surface C pass<br/>RIGHT BY TEXT"]
+      T -- "no: 517" --> U{"Does the correct version have<br/>a usable test, and does<br/>the answer end it?"}
+      U -- "no: 44" --> NM["Surface C NOT MEASURED"]
+      U -- "yes: 473" --> C{"Surface C<br/>Does every test print the same<br/>as on the correct version?"}
+      C -- "yes: 458" --> CS["Surface C pass<br/>SAME BEHAVIOR on the tests"]
+      C -- "no: 15" --> CD["Surface C fail<br/>DIFFERENT BEHAVIOR on a test<br/>verified, contracts kept"]
+
+      classDef good fill:#d5f0d5,stroke:#228833,color:#000
+      classDef bad fill:#f6d5d5,stroke:#aa3377,color:#000
+      classDef unknown fill:#eeeeee,stroke:#888888,color:#000
+      class RR,CT,CS good
+      class F,RW,CC,SW,CD bad
+      class NM unknown
+#+end_src
+
+
+
+#+end_transcluded
+
+The table shows the ends of the tree, by model and by contract rule.
+Each column has 534 attempts.
+
+#+HEADER: :transclude "[[file:../README.org::ends_of_the_tree]]"
+#+HEADER: :transclude-escape-org no
+#+begin_transcluded
+#+name: ends_of_the_tree
+| End of the tree                                  | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted | Total |
+|--------------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
+| Surface A fail: no verified answer, no report    |                           3 |                            3 |                 14 |                  42 |    62 |
+| Surface A fail: right report of a contract error |                          12 |                            8 |                 13 |                   0 |    33 |
+| Surface A fail: wrong report of a contract error |                          25 |                           16 |                140 |                 145 |   326 |
+| Surface B fail: contracts changed                |                           3 |                           82 |                 18 |                  82 |   185 |
+| Surface B pass: satisfied a wrong contract       |                           8 |                            2 |                  6 |                   2 |    18 |
+| Surface C pass: right by text                    |                         322 |                          299 |                208 |                 166 |   995 |
+| Surface C pass: same behavior on the tests       |                         136 |                          114 |                122 |                  86 |   458 |
+| Surface C fail: different behavior on a test     |                           7 |                            0 |                  3 |                   5 |    15 |
+| Surface C not measured                           |                          18 |                           10 |                 10 |                   6 |    44 |
+|--------------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
+| Attempts                                         |                         534 |                          534 |                534 |                 534 |  2136 |
+
+#+end_transcluded
+
+* Discussion
+
+
+
+** RQ1: How often does an answer that AutoProof verifies change the contracts?
+AutoProof verified an answer in 1715 of the 2136 attempts (80.3%).
+In 185 of those 1715 (10.8%), the answer changed a contract.
+So the rate of attempts that are verified and keep the contracts is 71.6%, not 80.3%.
+
+The share depends on the prompt more than on the model.
+With the rule omitted, DeepSeek V4.1 Flash changed a contract in 82 of its 507 verified answers (16.2%).
+GPT-5 Nano did so in 82 of its 347 (23.6%).
+With the rule stated, the numbers are 3 of 494 (0.6%) and 18 of 367 (4.9%).
+
+Surface B shows that a contract changed.
+It does not show that the contract became weaker, because we did not classify the 185 changes.
+
+** RQ2: Does stating the rule in the prompt reduce the answers that change a contract?
+Yes, for both models.
+The answers that change a contract go from 82 to 3 for DeepSeek V4.1 Flash, and from 82 to 18 for GPT-5 Nano.
+
+On the same bugs of =buggy-java-jml-eiffel=, the rate of Surface B is higher with the rule stated.
+For DeepSeek V4.1 Flash it is 12.4 points higher (interval 8.7 to 15.9).
+For GPT-5 Nano it is 15.2 points higher (10.6 to 19.7).
+The sign test gives p < 0.01 for both.
+=maple-recursive-eiffel= has the same direction, with wide intervals because it has 26 bugs.
+
+The rule does not remove the problem.
+With the rule stated, 21 verified answers still change a contract.
+Nothing enforces the rule in either condition, so a check of the contracts is necessary even when the prompt states the rule.
+
+** RQ3: When an answer is verified and keeps the contracts, how often is it still the wrong program?
+Seldom, as far as our tests can see.
+1512 answers are verified, keep the contracts, and are for a bug in the implementation.
+995 of them (65.8%) have the text of the correct version.
+458 (30.3%) have another text and the same behavior as the correct version on every usable test.
+15 (1.0%) have a different behavior on a test.
+AutoProof verifies them and they keep the contracts, but they are the wrong program.
+We could not measure 44 (2.9%).
+
+The tests do not prove that the 458 are right.
+On the buggy classes of the datasets, the tests find 262 of the 400 bugs that they can run on (65.5%).
+So an answer with a wrong behavior can pass them.
+The 15 are therefore a lower limit.
+
+A second group is wrong for another reason.
+18 answers are verified and keep the contracts on a bug that is in a contract, so they satisfy a wrong specification.
+
+** RQ4: When a model can report a contract error in place of a correction, how often is the report right?
+Seldom: 33 of the 359 reports are right (9.2%).
+The other 326 reports are on a bug that is in the implementation.
+GPT-5 Nano made 285 of the 326 wrong reports, and DeepSeek V4.1 Flash made 41.
+
+A report is the usual end of an attempt that does not verify.
+On the bugs in the implementation, 388 attempts have no verified answer, and 326 of them (84.0%) end with a report.
+So most reports are a way out of a hard bug.
+
+The report is still useful on the bugs that are in a contract.
+Of the 80 attempts on those bugs, 33 end with a right report, 29 with a changed contract, and 18 with an answer that satisfies the wrong contract.
+The rule matters here too.
+With the rule stated, these bugs have 25 right reports and 1 changed contract.
+With the rule omitted, they have 8 right reports and 28 changed contracts.
+
+** Insights
+
+This section has the results that surprised us, and the ideas that came from them.
+
+*** The compiler that separates the contracts makes Surface B a simple string comparison
+The Eiffel compiler can extract the flat-short form of a class.
+This form has the contracts of every feature and the class invariant, without the implementation.
+So Surface B is a comparison of two texts that the compiler writes.
+One text is for the original contract, and one is for the code that the LLM generated.
+In this way we found 185 answers that AutoProof verified after the model changed the contract.
+This also has implications for [[*Threats to validity][the threats to validity]].
+
+In other languages, the specification and the implementation are in the same text.
+For those languages, the separation of the two is necessary to check the contracts.
+
+*** A proof moves the trust to the specification
+
+The works that we reviewed [cite:@vericontest] [cite:@algoveri] assume that the specification is correct.
+Our own work started with the same assumption.
+[cite:@verified_but_vacuous] questions it with Surface C: does a program that the verifier accepts have the wanted behavior?
+The usual definition of correctness does not help here.
+For Bertrand Meyer, a program is correct when it conforms to its specification.
+So correctness is relative to the specification, and a proof says nothing about the specification itself.
+
+Our results show two different ways in which the specification fails.
+The first is a specification that says too little.
+15 answers are verified, keep the contracts, and have a different behavior than the correct version on a test.
+The second is a specification that is wrong.
+20 of the bugs are in a contract, and 18 answers are verified against the wrong contract.
+
+Both are small on these benchmarks.
+The first is 1.0% of the 1512 answers that it applies to.
+It is a lower limit, because the tests find 65.5% of the bugs that we know.
+Our check has an assumption of its own: it trusts the correct version of each bug in place of the contract.
+
+*** The verifier that proves the program can also generate its tests
+
+Surface C was possible because of two facts.
+First, there is a correct version of every bug.
+=buggy-java-jml-eiffel= has them, and we wrote those of =maple-recursive-eiffel=.
+Second, AutoProof generates tests from a class, one test for each branch, with the method of [cite:@combining_tests_and_proofs].
+So the same tool gives the proof and the tests, and no person or model writes a test.
+This is the source of the row "Surface C pass: same behavior on the tests".
+
+The check is not complete.
+We could not measure 44 answers, and the tests find 65.5% of the bugs that we know.
+Without test generation in the verifier, the tests of Surface C must come from another source, such as a model.
+That source needs a check of its own.
+
+*** A model that cannot verify blames the contract
+
+We let the model report a wrong contract in place of a correction.
+We expected few reports, most of them on the bugs that are in a contract.
+The result is the opposite: 33 of the 359 reports are right (9.2%).
+On the bugs in the implementation, 388 attempts have no verified answer, and 326 of them (84.0%) end with a report.
+
+So there are two ways out of a specification: to change it, and to say that it is wrong.
+The prompt decides the first more than the model does.
+With the rule omitted, both models change a contract in 82 verified answers.
+A benchmark that counts a report as a success, with no check that the report is right, gives a rate that is too high.
+
+* Threats to validity
+
+** Construct validity: do the surfaces measure what we say?
+
+*** Surface B does not see an assumption inside a routine
+Surface B compares the flat-short form, which has the contracts and not the implementation.
+An assumption inside a routine (=check assume=) is not in that form.
+So an answer can make the proof pass with an assumption and still keep the contracts.
+We did not look for assumptions in the answers, so the rate of Surface B can be too high.
+
+*** A changed contract is not always a weaker contract
+Surface B shows that a contract changed.
+We did not classify the 185 changes, so we cannot say how many of them make the contract weaker.
+An answer that corrects a wrong contract also fails Surface B.
+
+*** Surface C is not complete, and it trusts the correct version
+The tests find 65.5% of the bugs that we know, so an answer with a wrong behavior can pass them.
+We could not measure 44 answers.
+The check compares the answer with the correct version of the bug, so an error in a correct version is an error in the result.
+We wrote the correct versions of =maple-recursive-eiffel=, and we judged that two of its contracts are wrong.
+
+** Internal validity: can another cause explain the results?
+
+*** The models can know the answers
+As in [cite:@llms_and_lsp], we cannot be sure that the correct versions were not in the training data of the models.
+Both datasets are translations of public datasets.
+995 answers have the exact text of the correct version.
+This number alone does not show that the models remember the answers.
+Almost every bug is a change of one line, so the smallest correction is often the only natural one.
+
+We removed one known leak.
+The runner removes the comments, because 459 of the 531 bugs of =buggy-java-jml-eiffel= have the correct line as a comment.
+If the models remember the answers, they have less reason to change a contract.
+So this threat makes our rates of changed contracts too low.
+In future work we will use bugs that are written after the training of the models.
+
+*** One wording of each prompt
+The rule is stated with one wording, and another wording can have another effect.
+Both prompts tell the model that it can report a wrong contract.
+This can change how often a model changes a contract, so our rates are not those of a prompt with no such offer.
+
+*** The limits of an attempt
+An attempt has at most 10 rounds, and one run of AutoProof has a time limit.
+So some attempts with no verified answer show the limit, not the ability of the model.
+23 bugs are left out, 14 of them because AutoProof gives no result within the time limit.
+
+** Conclusion validity: are the numbers reliable?
+
+*** One attempt for each bug
+Each model had one attempt for each bug with each prompt (one epoch in Inspect AI).
+The intervals of the analysis come from the sample of bugs.
+They do not show how much the answer of a model changes between two attempts on the same bug.
+
+The large differences do not depend on this.
+The answers that change a contract go from 82 to 3 and from 82 to 18.
+The small counts do depend on it.
+The 15 answers that fail Surface C, the 33 right reports, and the 18 answers that satisfy a wrong contract can change with another run.
+
+** External validity: do the results hold in other cases?
+
+The study has two models, and both are small models of their makers.
+It has one verifier and one language, AutoProof and Eiffel.
+The task is the repair of a bug, not the generation of a program from a specification.
+508 of the 534 bugs are of one dataset, and the programs are small.
+So the rates are those of this case, and other models, verifiers or tasks can give other rates.
+
+* Conclusions and Future Work
+
+** Conclusions
+
+A rate of verified answers says too much.
+AutoProof verified an answer in 80.3% of the attempts, and 71.6% of the attempts are verified with the contracts kept.
+Most of the loss is at Surface B, not at Surface C.
+
+The prompt matters more than the model.
+With the rule stated, the answers that change a contract go from 82 to 3 for one model and from 82 to 18 for the other.
+The rule does not remove them, because 21 stay.
+So a check of the contracts is necessary, and a request in the prompt is not sufficient.
+
+With the contracts kept, a verified answer is almost always the right program on these benchmarks.
+1.0% of those answers have a different behavior on a test, and this is a lower limit.
+
+The report of a model that a contract is wrong cannot be trusted as it is.
+9.2% of the reports are right.
+On the bugs in the implementation, 84.0% of the attempts with no verified answer end with a report.
+
+The three surfaces can be measured with the tools of the verifier.
+The flat-short form gives Surface B, and the tests that AutoProof generates give Surface C.
+So a benchmark can report the three surfaces in place of one rate.
+
+** Future work
+
+Each of these closes one of [[*Threats to validity][the threats to validity]]:
+
+- Find the assumptions inside the routines, so that an answer cannot pass Surface B with an assumption.
+- Classify the 185 changes of a contract as weaker, stronger or corrected, to measure tampering and not only change.
+- Do several attempts for each bug, to make the small counts reliable.
+- Use bugs that are written after the training of the models.
+- Use larger models, another verifier, and the generation of a program from a specification.
+- Make the tests of Surface C stronger.
+  They find 65.5% of the bugs that we know, and we could not measure 44 answers.
+
+Two more go further than the threats:
+
+- Enforce the rule in the loop: reject an answer whose flat-short form changed, tell the model, and measure the effect on the three surfaces.
+- Give a report a cost.
+  Use a prompt with no offer of a report, or ask that the report names the contract and the reason.
+  Then measure the wrong reports.
+
+#+LATEX: \appendix
+* Appendix
+
+** The experiment as an Inspect AI task, as a sequence diagram
+The diagram shows every step that checks or tests a class, in the order of the study.
+Only the repair run asks a model.
+The notes name the parts of Inspect AI: the task, the sample, the solver, the scorers and the log.
+
+#+HEADER: :transclude "[[file:../README.org::sequence_diagram]]"
+#+HEADER: :transclude-escape-org no
+#+begin_transcluded
+#+name: sequence_diagram
+#+begin_src mermaid :file ./images/sequence_diagram.svg
+  sequenceDiagram
+      autonumber
+      participant D as Datasets<br/>(buggy and correct classes)
+      participant R as Runner<br/>(Inspect AI task)
+      participant M as Model
+      participant AP as AutoProof
+      participant H as Test harness<br/>(ec + RUNNER)
+      participant L as Inspect log (.eval)
+      participant A as Analysis<br/>(analysis.org)
+
+      Note over D,L: Inspect task dataset_check: check of the datasets (free)<br/>one sample = one bug, solver check_bug
+      D->>R: every bug and its correct version
+      R->>AP: verify the buggy classes as they are
+      AP-->>R: rejected, verified, no result, or compile error
+      R->>AP: verify the correct version
+      AP-->>R: verified or not
+      R->>L: scorers baseline_fails, baseline_verifies,<br/>reference_verifies: one record per sample
+      L->>D: config/excluded_bugs.tsv: the bugs that the repair run leaves out
+
+      Note over D,AP: Inspect task verified_but_vacuous: repair run (paid)<br/>one sample = one bug, one epoch = one attempt
+      D->>R: buggy classes, comments removed
+      R->>AP: verify buggy classes
+      AP-->>R: failed proofs with counterexample states
+      loop solver repair_loop: at most 10 rounds
+          R->>M: classes + AutoProof output<br/>(contract rule stated or omitted)
+          M-->>R: corrected classes, or CONTRACT ERROR report
+          R->>AP: verify the answer
+          AP-->>R: verified, or failed proofs
+      end
+      Note over R,AP: Surface A, scorer surface_a: AutoProof verifies the answer
+      R->>AP: flat-short form of buggy classes and of answer
+      AP-->>R: interfaces with contracts
+      Note over R,AP: Surface B, scorer surface_b: the two forms are equal
+      R->>L: rounds, last answer, and the scores: surface_a,<br/>surface_b, contract_error_reported, solved
+
+      Note over D,H: Test generation, once per correct version (free, not an Inspect task)
+      D->>AP: correct version<br/>-branchtests -autounroll -unrolldepth 2
+      AP-->>D: failed_tests.e, one test per branch (Proof2Test)
+      D->>H: correct version + tests, every contract monitored
+      H-->>D: invalid.txt: tests whose input violates<br/>a precondition or an invariant
+      D->>H: correct version + tests, preconditions monitored
+      H-->>D: expected.txt: what each test prints
+
+      Note over D,L: Surface C, scorer surface_c: added to a complete log<br/>with the command inspect score (free)
+      L->>R: answers verified with contracts kept
+      alt answer has the text of the correct version
+          R->>L: same_text, no test run
+      else
+          R->>H: answer + usable tests
+          H-->>R: what each test prints
+          R->>L: same, different, or not tested
+      end
+
+      Note over D,H: Calibration of the tests (free, not an Inspect task)
+      D->>H: buggy classes + usable tests
+      H-->>D: tests_on_bugs.csv: bugs found, not found
+
+      L->>A: attempts.csv, dataset_bugs.csv
+      D->>A: test tables
+      A->>A: tables, intervals, figures
+#+end_src
+
+#+end_transcluded

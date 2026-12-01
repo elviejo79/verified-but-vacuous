@@ -1,0 +1,43 @@
+block-beta
+    columns 6
+
+    space H["Hoare triples<br/>{P} S {Q}"] space:4
+
+    space DBC["Design by Contract: preconditions, postconditions, invariants"]:5
+
+    space E["Eiffel<br/>the contracts are part<br/>of the language"] space:4
+
+    UT["Unit tests<br/>that a person writes"] AT["AutoTest<br/>random tests,<br/>contracts as oracle<br/>(not used in this study)"] V["Vericoding<br/>an LLM writes code from a formal specification"]:4
+
+    space:2 VR["Best rates"] VD["Dafny<br/>82.2%"] VVE["Verus<br/>44.3%"] VL["Lean<br/>26.8%"]
+
+    space AP["AutoProof<br/>proves a class<br/>against its contracts"] AV["AlgoVeri<br/>one aligned specification of 77 algorithms, for three languages"]:4
+
+    space:2 AR["Best rates"] AD["Dafny<br/>42.86%"] AVE["Verus<br/>24.68%"] AL["Lean<br/>11.69%"]
+
+    space SC["Seeding contradiction<br/>(Proof2Test)<br/>AutoProof writes one test<br/>for each branch"] VBV["Verified but Vacuous<br/>one number hides three surfaces"]:4
+
+    space FS["flatshort form<br/>the contracts of a class<br/>without the implementation"] SRC["Source of the contracts"] SA["Surface A"] SB["Surface B"] SCH["Surface C"]
+
+    space:2 L0["An LLM writes them<br/>(Verified but Vacuous)"] LA["Does the verifier<br/>accept the answer?"] LB["Does the specification<br/>bind the answer?"] LC["Does the answer have<br/>the intended behavior?"]
+
+    space LSP["LLMs and LSP<br/>the earlier study:<br/>an LLM repairs Eiffel bugs<br/>76% to 95% repaired"] P0["People wrote them<br/>(this study)"] PA["Does AutoProof<br/>verify the answer?"] PB["Does the answer<br/>keep the contracts?"] PC["Does the answer behave<br/>like the correct version<br/>on the generated tests?"]
+
+    space:2 T0["The tool that<br/>measures it"] TA["AutoProof"] TB["flatshort form:<br/>a comparison<br/>of two texts"] TC["seeding contradiction tests,<br/>and the correct version"]
+
+    space:2 R0["Our results<br/>2136 attempts"] RA["80.3% verified"] RB["71.6% verified with<br/>the contracts kept<br/>185 answers change a contract"] RC["15 of 1512 answers<br/>behave differently (1.0%),<br/>a lower limit"]
+
+    space:2 W0["The rule in the prompt"] W1["Stated: 21 verified answers change a contract. Omitted: 164."]:3
+
+    space:2 O0["The second way out"] O1["The model reports that the contract is wrong: 33 of 359 reports are right (9.2%)"]:3
+
+    classDef line fill:#ffd966,stroke:#b8860b,color:#000
+    classDef root fill:#ff9900,stroke:#b8860b,color:#000
+    classDef prior fill:#f2f2f2,stroke:#888888,color:#000
+    classDef head fill:#d9d9d9,stroke:#555555,color:#000
+    classDef ours fill:#d5f0d5,stroke:#228833,color:#000
+    class H,UT root
+    class DBC,E,AT,AP,SC,FS,LSP line
+    class V,VR,VD,VVE,VL,AV,AR,AD,AVE,AL,VBV,L0,LA,LB,LC prior
+    class SRC,SA,SB,SCH head
+    class P0,PA,PB,PC,T0,TA,TB,TC,R0,RA,RB,RC,W0,W1,O0,O1 ours

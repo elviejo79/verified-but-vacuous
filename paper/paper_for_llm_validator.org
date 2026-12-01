@@ -40,13 +40,16 @@ Of the reports of a wrong contract, 9.2% are right.
 * Background
 
 ** The observation that started this work
-In [cite:@llms_and_lsp] the authors find that an  LLM  a model with the help of a language server (LSP) repairs bugs in Eiffel, a language with little training data.
-In their paper 76% to 95% of the bugs of two public datasets ([cite:@buggy-java-jml-eiffel_2024], [cite:@maple-recursive-eiffel_2024]) are repaired.
-However the insight came from checking the repository of the paper.
-Were we were lucky to find a run were the LLM generated code had modified the Contracts.
-This seem to us very dangerous.
-We already cannot trust LLM generated code, but we cannot even trust that it would respect the specification we wrote for it?
-So that lead to our Research Questions (RQ)
+In [cite:@llms_and_lsp] the authors find that an LLM repairs bugs in Eiffel with the help of a language server (LSP).
+Eiffel is a language with little training data.
+In their paper the LLM repairs 76% to 95% of the bugs of two public datasets ([cite:@buggy-java-jml-eiffel_2024], [cite:@maple-recursive-eiffel_2024]).
+
+Our insight came from the repository of that paper.
+There we were lucky to find a run where the code of the LLM changed the contracts.
+This seemed very dangerous to us.
+We already cannot trust the code that an LLM generates.
+Can we also not trust the LLM to respect the specification that we wrote for it?
+This observation led to our first two research questions (RQ):
 
 #+BEGIN_CENTER
 RQ1: How often does an answer that AutoProof verifies change the contracts?
@@ -56,9 +59,9 @@ RQ2: Does stating the rule in the prompt reduce the answers that change a contra
 
 ** Eiffel an ecosystem for dynamic and static verification.
 
-The Eiffel Method and Eiffel Language were created by Bertrand Meyer [cite:@OOSC].
-Integrating Hoare's triplets [cite:@hoare1969axiomatic] right into the language.
-For example a typical Eiffel class looks like this:
+Bertrand Meyer created the Eiffel method and the Eiffel language [cite:@OOSC].
+The language has the triples of Hoare [cite:@hoare1969axiomatic] as a part of it.
+For example, a typical Eiffel class looks like this:
 
 #+HEADER: :transclude "[[file:eiffel_example/account.e]]"
 #+begin_src eiffel
@@ -117,17 +120,18 @@ invariant -- (ref:invariants)
 end -- class ACCOUNT
 #+end_src
 
-- [[(documentation)]] :: Every class needs a documentation.
-- [[(implementation)]] :: This blocks are the implementation code.
-- [[(pre_conditions)]] :: Are responsibilites that the customer of a routine (i.e. method) must satisfy in order to claim the right to execute it.
-- [[(post_conditions)]] :: Are the commitments the routine makes will be true once the routine is executed.
-- [[(invariants)]] :: Are warrantied to be true after the execution of every routine.
+- [[(documentation)]] :: Every class needs documentation.
+- [[(implementation)]] :: These blocks are the implementation code.
+- [[(pre_conditions)]] :: A precondition is a responsibility of the client of a routine (a method): the client must satisfy it to get the right to call the routine.
+- [[(post_conditions)]] :: A postcondition is a commitment of the routine: it is true after the routine executes.
+- [[(invariants)]] :: An invariant is true after the execution of every routine.
 
 
 *** Contract view (-flatshort)
 
-Since contracts are such an important part of Eiffel there is a view from the compiler that lets us see the contract without the implementation.
-/-short /  and /-flatshort/
+Contracts are an important part of Eiffel, so the compiler has a view that shows the contracts of a class without the implementation.
+The options =-short= and =-flatshort= give this view.
+The flat-short form also has the features that the class inherits.
 
 #+NAME: contract_view
 #+CAPTION: Listing 2: Contract View of the ACCOUNT class
@@ -173,8 +177,8 @@ end -- class ACCOUNT
 
 *** AutoTest
 
-When contracts in Eiffel were invented they served as dynamic properties.
-Which meant you needed to actually execute the program in order to see if the contracts fired.
+At first, the contracts of Eiffel were dynamic properties.
+You had to execute the program to see if it violated a contract.
 The work [cite:@autotest] uses the contracts as the oracle of tests, and generates tests automatically at random.
 EiffelStudio also has a testing framework, like JUnit for Java, that executes the tests that a person writes.
 We did not use AutoTest in this study.
@@ -244,9 +248,8 @@ And the output when running the tests would look like:
 
 *** Autoproof
 
-But thanks to the work of [cite:@autoproof] Eiffel Autoproof an static theorem prover that could
-
-Extract the contracts and other properties and validate them using a theorem prover like Z3.
+The work of [cite:@autoproof] added AutoProof, a static verifier for Eiffel.
+AutoProof extracts the contracts and other properties of a class, and proves them with a solver such as Z3.
 
 AutoProof needs a little more from the class than AutoTest does:
 
@@ -364,15 +367,15 @@ The tested version inherits from =LINKED_LIST= of the standard library, which ha
 AutoProof stopped on it with an internal error.
 The proved version keeps only two integers, the number of deposits and their sum.
 It does not store the deposits.
+
 We also tried a list from the verified library EiffelBase2 that stores them.
 AutoProof proved all of it except =extend=, and we did not complete that proof.
 
 So the program that we proved is not the program that we tested.
 A proof can need more annotations than the contract has, and a simpler program than the one we wanted.
 
-Basically this leads to the 1st lesson if you want to use proofs.
-You need to start your code with proofs in mind.
-Because adding them later is a painstaking process.
+This is the first lesson for the use of proofs.
+Write the code with the proof in mind from the start, because it is hard work to add a proof later.
 
 *** Seeding contradiction from Proof to Tests
 
@@ -466,40 +469,41 @@ It has no assertion of its own.
 
 *** Vericoding
 
-In [cite:@vericoding] the authors present "vericoding" as the LLM-generation of code from formal specifications, versus "vibe coding," which generates code from natural language.
-The paper has a total of 12,504 formal specifications, with 3,029 in Dafny, 2,334 in Verus/Rust, and 7,141 in Lean.
-The best model union rates being achieved a success rate of: 82.2% for Dafny, 44.3% for Verus, and 26.8% for Lean.
+In [cite:@vericoding] the authors present "vericoding": an LLM generates code from a formal specification.
+They contrast it with "vibe coding", where an LLM generates code from natural language.
+The benchmark has 12,504 formal specifications: 3,029 in Dafny, 2,334 in Verus/Rust, and 7,141 in Lean.
+The best success rates, of the union of the models, are 82.2% for Dafny, 44.3% for Verus, and 26.8% for Lean.
 
-However although the head line is impressive: "80% success rate generating verified code".
-It really means: LLM can write code in Dafny to pass specifications written in Dafny and that might exist in the trainning data.
+The headline is impressive: "80% success rate generating verified code".
+But it means this: an LLM can write Dafny code that passes specifications written in Dafny, and those specifications may be in the training data.
 
-Because of that Algoveri took evolved the benchmark
+AlgoVeri changed the benchmark for that reason.
 
 *** Algoveri
 
-Given the previous downside: Different specs for different languages.
-The authors of [cite:@algoveri], decided to write the an homologued specification for the different languages.
-ALGOVERI is a benchmark consisting of 77 of “textbook” algorithms from different categories: data structures, graph algorithms, and math-related algorithms.
-Formalized with equivalent specifications in the three languages: Dafny, Verus (SMT-based), and Lean (ITP-based).
-It used expert curation, where formal methods experts manually write, align, and review specifications to ensure they capture the intended algorithmic properties, complemented by formal well-formedness checks on hard tasks (e.g., Max-Flow, Tarjan’s SCC).
+The earlier benchmark has a weakness: the specifications differ between the languages.
+The authors of [cite:@algoveri] wrote one aligned specification for all the languages.
+AlgoVeri is a benchmark of 77 "textbook" algorithms of different categories: data structures, graph algorithms, and algorithms related to mathematics.
+Each algorithm has equivalent specifications in three languages: Dafny and Verus, which are based on SMT, and Lean, which is an interactive theorem prover.
 
-Frontier models achieved their highest full correctness rates in Dafny,
-with Gemini-3 Flash reaching 40.26% (Semantic Filtered) and GPT-5.3 Codex achieving 42.86%,
-but performance dropped sharply for Verus (24.68% and 11.69%, respectively)
-and Lean (7.79% and 11.69%, respectively).
+Experts in formal methods write, align and review the specifications by hand, so that the specifications capture the intended properties of the algorithm.
+For the hard tasks (for example Max-Flow and Tarjan's SCC), formal checks that a specification is well formed complement this review.
 
-** But a single verification numebr is not enough
+The frontier models have their highest rates of full correctness in Dafny.
+Gemini-3 Flash reaches 40.26% (Semantic Filtered), and GPT-5.3 Codex reaches 42.86%.
+The rates are much lower for Verus (24.68% and 11.69%) and for Lean (7.79% and 11.69%).
 
-In [cite:@verified_but_vacuous] the authors claim that a single number verification,
-Either the 95% of [cite:@llms_and_lsp], 80% of [cite:@vericoding] or the 42% of [cite:@algoveri],
-Are insuficient data to make an informed decision.
-Were reporting a single number for what should have been 3 different data points.
+** But a single verification number is not enough
 
-| Source of the specification | Surface A                                  | Surface B                                                | Surface C                                         |
-|-----------------------------+--------------------------------------------+----------------------------------------------------------+---------------------------------------------------|
-| Contracts written by LLMs?  | Does the contract verify. i.e is coherent? | Is the generated code, binded by the generated contract? | Does the contract reflect the actual requirement? |
+In [cite:@verified_but_vacuous] the authors claim that one verification number is not sufficient to make an informed decision.
+Examples are the 95% of [cite:@llms_and_lsp], the 80% of [cite:@vericoding] and the 42% of [cite:@algoveri].
+Each work reports one number for what are three different measurements.
 
-In the case of [cite:@llms_and_lsp] the source of the contract is different since then they were human written, in public datasets.
+| Source of the specification | Surface A                                          | Surface B                                              | Surface C                                         |
+|-----------------------------+----------------------------------------------------+--------------------------------------------------------+---------------------------------------------------|
+| Contracts written by LLMs   | Does the contract verify, that is, is it coherent? | Is the generated code bound by the generated contract? | Does the contract reflect the actual requirement? |
+
+In [cite:@llms_and_lsp] the source of the contracts is different: people wrote them, and they are in public datasets.
 
 
 | Source of the specification | Surface A                                 | Surface B                                                                              | Surface C                                                                             |
@@ -507,9 +511,8 @@ In the case of [cite:@llms_and_lsp] the source of the contract is different sinc
 | Contracts written by humans | Does AutoProof verify the answer?         | Does the answer keep the contracts, or did the LLM change them to make the proof pass? | Does the answer have the same behavior as the correct version on the generated tests? |
 
 
-This confirmed in the literature, what we had seen in the wild with [[*The observation that started this work]]
-
-And even gave us the rest of research questions.
+This work confirmed, in the literature, what we saw in [[*The observation that started this work][the observation that started this work]].
+It also gave us the other two research questions:
 
 #+BEGIN_VERSE
 [[*RQ3: When an answer is verified and keeps the contracts, how often is it still the wrong program?]]
@@ -519,7 +522,7 @@ And even gave us the rest of research questions.
 
 ** The datasets
 
-We use the two datasets of [cite:@llms_and_lsp], so that our rates can be compared with theirs.
+We use the two datasets of [cite:@llms_and_lsp], so that we can compare our rates with theirs.
 Both are translations of public datasets into Eiffel.
 
 =maple-recursive-eiffel= [cite:@maple-recursive-eiffel_2024] has 26 bugs.
@@ -649,7 +652,6 @@ The experiment has these steps:
 [[*The experiment as an Inspect AI task, as a sequence diagram][The appendix]] shows how these steps execute in the Inspect AI framework.
 
 * Results
-Let's look at the results
 
 Each column has 534 attempts, and each surface counts the attempts that also pass the surfaces before it.
 The percentages of Surfaces A and B are of the 534 attempts.
@@ -657,6 +659,7 @@ The percentages of Surfaces A and B are of the 534 attempts.
 We measure Surface C only on the bugs in the implementation, 514 of the 534.
 The row "B pass, bug in the implementation" has the attempts that reach Surface C.
 The percentage of "C pass" is of the 514.
+
 The percentages of the total column are of the four columns together.
 These are 2136 attempts, and 2056 of them are on a bug in the implementation.
 "C pass" adds the answers that are right by text and those with the same behavior on the tests.
@@ -780,6 +783,7 @@ Seldom, as far as our tests can see.
 1512 answers are verified, keep the contracts, and are for a bug in the implementation.
 995 of them (65.8%) have the text of the correct version.
 458 (30.3%) have another text and the same behavior as the correct version on every usable test.
+
 15 (1.0%) have a different behavior on a test.
 AutoProof verifies them and they keep the contracts, but they are the wrong program.
 We could not measure 44 (2.9%).
@@ -787,7 +791,7 @@ We could not measure 44 (2.9%).
 The tests do not prove that the 458 are right.
 On the buggy classes of the datasets, the tests find 262 of the 400 bugs that they can run on (65.5%).
 So an answer with a wrong behavior can pass them.
-The 15 are therefore a lower limit.
+That makes the 15 a lower limit.
 
 A second group is wrong for another reason.
 18 answers are verified and keep the contracts on a bug that is in a contract, so they satisfy a wrong specification.
@@ -849,6 +853,7 @@ First, there is a correct version of every bug.
 =buggy-java-jml-eiffel= has them, and we wrote those of =maple-recursive-eiffel=.
 Second, AutoProof generates tests from a class, one test for each branch, with the method of [cite:@seeding_contradiction].
 So the same tool gives the proof and the tests, and no person or model writes a test.
+
 A generated test has no check of the result.
 So we wrote a harness that prints the values of each test and compares them with those of the correct version.
 The harness also corrects defects of the generated tests.
@@ -957,10 +962,10 @@ The report of a model that a contract is wrong cannot be trusted as it is.
 9.2% of the reports are right.
 On the bugs in the implementation, 84.0% of the attempts with no verified answer end with a report.
 
-The three surfaces can be measured with the tools of the verifier.
+A benchmark can measure the three surfaces with the tools of the verifier.
 The flat-short form gives Surface B.
 Surface C needs the correct version of each bug: a comparison of text passes 995 answers, and the tests that AutoProof generates pass 458.
-So a benchmark can report the three surfaces in place of one rate.
+So it can report the three surfaces in place of one rate.
 
 ** Future work
 

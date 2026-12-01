@@ -22,7 +22,7 @@ Inkscape and rsvg-convert do not read the CSS variables of the diagrams, and dra
          (call-process "google-chrome" nil nil nil "--headless" "--no-sandbox" "--disable-gpu" "--hide-scrollbars"
                        "--force-device-scale-factor=2" (concat "--window-size=" size)
                        (concat "--screenshot=" png) (concat "file://" svg))
-         (format "\\includegraphics[width=\\linewidth,height=.92\\textheight,keepaspectratio]{%s}" png))))
+         (format "\\includegraphics[width=\\linewidth,height=.85\\textheight,keepaspectratio]{%s}" png))))
      text t t)))
 
 (defun paper/table-in-page (text backend _info)
@@ -33,11 +33,41 @@ Inkscape and rsvg-convert do not read the CSS variables of the diagrams, and dra
      (replace-regexp-in-string "\\\\begin{tabular}" "\\begin{adjustbox}{max width=\\linewidth}\\begin{tabular}" text t t)
      t t)))
 
+(defvar paper/diagram-captions nil "Pairs of the name and the caption of each mermaid block.")
+
+(defun paper/read-diagram-captions (_backend)
+  "Record the caption of each named mermaid block, before the blocks run and leave only their images."
+  (setq paper/diagram-captions nil)
+  (save-excursion
+    (goto-char (point-min))
+    (let ((case-fold-search t))
+      (while (re-search-forward "^#\\+caption: \\(.*\\)\n#\\+name: \\(.*\\)\n#\\+begin_src mermaid" nil t)
+        (push (cons (match-string 2) (match-string 1)) paper/diagram-captions)))))
+
+(defun paper/caption-diagrams (_backend)
+  "Give the image of each mermaid block the caption of the block, so that it is a numbered figure."
+  (let ((case-fold-search t))
+    (dolist (pair paper/diagram-captions)
+      (save-excursion
+        (goto-char (point-min))
+        (when (re-search-forward (format "^#\\+results: %s$" (regexp-quote (car pair))) nil t)
+          (beginning-of-line)
+          (insert "#+CAPTION: " (cdr pair) "\n"))))))
+
+(add-hook 'org-export-before-processing-functions #'paper/read-diagram-captions)
+(add-hook 'org-export-before-parsing-functions #'paper/caption-diagrams)
 (add-to-list 'org-export-filter-final-output-functions #'paper/svg-as-png)
 (add-to-list 'org-export-filter-table-functions #'paper/table-in-page)
 (add-to-list 'org-latex-packages-alist '("" "adjustbox"))
+;; The listings package numbers the code listings, and gives the list of listings for "#+TOC: listings".
+(add-to-list 'org-latex-packages-alist '("" "listings"))
+(setq org-latex-src-block-backend 'listings
+      org-latex-listings-options '(("basicstyle" "\\small\\ttfamily") ("columns" "fullflexible") ("breaklines" "true")
+                                   ("captionpos" "b") ("frame" "single")))
 (setq org-confirm-babel-evaluate nil
+      ;; three passes: the lists at the start move the pages, so the page numbers need one more pass
       org-latex-pdf-process '("pdflatex -interaction=nonstopmode -output-directory=%o %f"
+                              "pdflatex -interaction=nonstopmode -output-directory=%o %f"
                               "pdflatex -interaction=nonstopmode -output-directory=%o %f"))
 (find-file "paper/paper_for_llm_validator.org")
 (message "PDF: %s" (org-latex-export-to-pdf))

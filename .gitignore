@@ -19,3 +19,6 @@ build/
 paper/paper_for_llm_validator.tex
 images/decision_tree.png
 images/sequence_diagram.png
+paper/paper_for_llm_validator.lof
+paper/paper_for_llm_validator.lol
+paper/paper_for_llm_validator.lot

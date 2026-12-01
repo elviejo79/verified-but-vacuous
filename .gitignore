@@ -15,3 +15,7 @@ analysis/analysis.html
 build/
 # backups of the editor
 *~
+# files that the export of the paper writes
+paper/paper_for_llm_validator.tex
+images/decision_tree.png
+images/sequence_diagram.png

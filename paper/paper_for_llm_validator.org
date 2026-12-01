@@ -16,26 +16,156 @@
 
 #+BEGIN_QUOTE
 We cannot improve what we don't measure.
--- Peter Drucker
+-- Attributed to Peter Drucker
 #+END_QUOTE
 
+#+BEGIN_QUOTE
+So let's measure code specification tampering.
+To improve LLM generated code.
+-- Our position
+#+END_QUOTE
+
+
 #+begin_abstract
-Studies of code that an LLM writes under a formal verifier report one number: the rate of answers that the verifier accepts.
-That rate decides how much we trust such code, but a proof only shows that a program agrees with its specification.
-An earlier study reports that an LLM repairs 76% to 95% of the bugs of two Eiffel datasets with the AutoProof verifier.
-We found in its repository an answer that passed the proof because the model had changed the contract.
-In most languages the specification and the implementation are in the same text, so such a change is hard to see.
-In Eiffel, the tools of the verifier can measure it.
-The compiler extracts the contracts of a class without its implementation, and AutoProof generates tests from a proved class.
-With these tools we measure three surfaces in place of one rate: is the answer verified, did it keep the contracts, and is it the wanted program?
-We repeat the repair experiment on 534 bugs with two models and two prompts.
-One prompt states the rule to keep the contracts, and the other omits it.
-The model can also report that a contract is wrong, in place of a correction.
-AutoProof verifies an answer in 80.3% of 2136 attempts, but 71.6% are verified with the contracts kept.
-Stating the rule reduces the answers that change a contract from 82 to 3 for one model and from 82 to 18 for the other, and does not remove them.
-With the contracts kept, 1.0% of the answers still behave differently from the correct program on a test, which is a lower limit.
-Of the reports of a wrong contract, 9.2% are right.
+A formal verifier says yes or no. But yes to what?
+A proof shows that a program agrees with its specification,
+not that the specification is still the one that a person wrote.
+We found a run in the repository of Schena, Mustafin, and Kotovich (2026) where an LLM did not repair the code.
+It tampered with the contract, and AutoProof verified the result.
+We call this specification tampering:
+a change to a contract that makes the proof pass, in any direction.
+
+When a proof is hard, the model has two ways out.
+It can tamper with the contract,
+or it can blame it: report that the contract is wrong, in place of a correction.
+
+A single rate of verified answers shows neither.
+In Eiffel, the tools of the verifier can show both.
+The compiler extracts the contracts without the implementation, so tampering is a comparison of two texts.
+AutoProof generates one test for each branch of the correct version,
+so no person or model writes the oracle.
+
+We ran the repair experiment again on 534 bugs,
+with DeepSeek V4.1 Flash and GPT-5 Nano,
+and with two prompts:
+one states the rule to keep the contracts, and one omits it.
+
+AutoProof verifies an answer in 80.3% of 2136 attempts, but only 71.6% are verified without tampering.
+Asking helps.
+With the rule stated, tampering falls from 16.2% to 0.6% of the verified answers for DeepSeek,
+and from 23.6% to 4.9% for GPT-5 Nano.
+But asking is not enforcing: 21 verified answers still tamper.
+
+The second way out is worse.
+Only 9.2% of the reports of a wrong contract are right,
+and 84.0% of the failed attempts on implementation bugs end with one.
+
+The good news: without tampering, a verified answer is almost always the right program, and only 1.0% behave differently on a test.
+In summary: a proof moves the trust from the code to the specification, so a benchmark must check for tampering too.
+
 #+end_abstract
+
+
+* Introduction
+
+We went back to the repository of Schena, Mustafin, and Kotovich (2026) to learn how an LLM repairs Eiffel code with the help of AutoProof.
+Their paper reports that the model repairs 76% to 95% of the bugs of two public datasets.
+That is a very good number. And then we found a run where the model did not repair the code.
+It tampered with the contract.
+AutoProof verified the result, and the run counted as a success.
+We call this /specification tampering/: a change to a contract that makes the proof pass, in any direction.
+
+To be clear they /didn't publish this incorrect result/.
+On the contrary on the published version they took steps to avoid the tampering.
+But we still found it worrisome:
+How fragile and exposed our carefully redacted specifications are.
+
+This seemed very dangerous to us.
+We already cannot trust the code that an LLM writes.
+That is the reason we give it a verifier in the first place.
+But can we trust the LLM not to tamper with the specification that we wrote for it?
+
+A proof is a promise with a condition.
+It says: this program agrees with this specification.
+For Meyer (1997), that is exactly what "correct" means.
+So a proof says nothing about the specification itself.
+A verifier is like a notary:
+it checks that the signature is valid, but it never reads the clauses.
+
+Benchmarks still report one number.
+Bursuc et al. (2025) report 82.2% verified answers in Dafny, for the union of their models.
+Zhao et al. (2026) report 42.86% for the best model in Dafny on AlgoVeri.
+Schena, Mustafin, and Kotovich (2026) report 76% to 95%.
+Every one of these numbers answers the question "did the verifier say yes?"
+None of them asks "yes to what?"
+A verifier says yes to a tampered contract as fast as to the original one.
+
+When a proof is hard, the model has two ways out.
+The first is tampering: change the contract until the proof passes.
+The second is to blame the contract: to report that it is wrong, in place of a correction.
+Both ways out end the repair loop.
+And a single number shows neither.
+
+Vempaty et al. (2026) already made this point for specifications that an LLM writes.
+They split the single number into three surfaces.
+Surface A: does the verifier accept the answer?
+Surface B: does the specification bind the answer?
+Surface C: does the answer have the intended behavior?
+In the repair task, a person wrote the specification.
+So Surface B gets a much sharper question: did the model tamper with the contract?
+
+Here Eiffel gives us an unfair advantage.
+In most languages, the specification and the implementation live in the same text,
+and it takes a parser and some patience to pull them apart.
+
+In Eiffel the compiler does it for us: the /flatshort/ form shows the contracts of a class without its implementation.
+So the detection of tampering becomes a comparison of two texts.
+And AutoProof can also write tests, one for each branch of a proved class (Huang, Meyer, and Oriol 2024).
+So Surface C needs only the correct version of each bug.
+No person and no model writes a test.
+
+So we ran the experiment again, and this time we looked for tampering in every verified answer.
+We used the same two datasets: 534 bugs, after we left out 23.
+We used two models, DeepSeek V4.1 Flash and GPT-5 Nano, and two prompts.
+One prompt states the rule to keep the contracts, and the other omits it.
+Both prompts let the model report a wrong contract.
+We wrote the experiment as a task of Inspect AI (AI Security Institute 2024),
+so anyone can run it again with one command.
+
+We ask four research questions:
+
+- RQ1 :: How often does an answer that AutoProof verifies tamper with a contract?
+- RQ2 :: Does stating the rule in the prompt reduce tampering?
+- RQ3 :: When an answer is verified and keeps the contracts, how often is it still the wrong program?
+- RQ4 :: When a model can report a contract error in place of a correction, how often is the report right?
+
+The short answer: the single number says too much.
+AutoProof verifies an answer in 80.3% of 2136 attempts, but only 71.6% are verified without tampering.
+Asking politely helps.
+Stating the rule cuts tampering from 16.2% to 0.6% of the verified answers for DeepSeek, and from 23.6% to 4.9% for GPT-5 Nano.
+But asking is not enforcing: 21 verified answers still tamper with a contract.
+The second way out is more popular than we expected, and only 9.2% of the reports of a wrong contract are right.
+And the good news: when the contracts are kept, a verified answer is almost always the right program.
+
+This paper makes four contributions:
+
+1. It applies the three surfaces of Vempaty et al. (2026) to specifications that people wrote.
+   There, Surface B detects tampering.
+2. It measures the effect of the rule in the prompt alone, on the same bugs with the same models.
+3. It measures how often the report of a wrong contract is right.
+4. It detects tampering, and measures the other two surfaces, with the tools of the verifier.
+   No person or model writes a test.
+   The Inspect AI task lets anyone run the experiment again.
+
+In summary: a proof moves the trust from the code to the specification.
+So a benchmark that does not check for tampering trusts the one text that the model can change.
+
+Section 2 gives the background on Eiffel, AutoProof and the Verification benchmarks.
+Section 3 describes the design of the experiment,
+and Section 4 gives the results.
+Section 5 answers the research questions,
+and Section 6 gives the threats to validity.
+Section 7 gives the conclusions and the future work.
 
 * Background
 
@@ -61,119 +191,48 @@ RQ2: Does stating the rule in the prompt reduce the answers that change a contra
 
 Bertrand Meyer created the Eiffel method and the Eiffel language [cite:@OOSC].
 The language has the triples of Hoare [cite:@hoare1969axiomatic] as a part of it.
-For example, a typical Eiffel class looks like this:
+For example, this is a routine of a class of bank accounts, with its contracts:
 
-#+HEADER: :transclude "[[file:eiffel_example/account.e]]"
+# A copy of the routine deposit of eiffel_example/account.e; the appendix has the full class.
 #+begin_src eiffel
-note -- (ref:documentation)
-    description: "Simple bank accounts"
-
-class
-    ACCOUNT
-
-create
-    make
-
-feature {NONE} -- Initialization
-
-    make
-            -- Open an account with no deposits.
-        do -- (ref:implementation)
-            create all_deposits.make
-        ensure -- (ref:post_conditions)
-            no_deposits: deposit_count = 0
-        end
-
-feature -- Access
-
-    balance: INTEGER
-            -- Current balance
-
-    deposit_count: INTEGER
-            -- Number of deposits made since opening
-        do
-            Result := all_deposits.count
-        end
-
-feature -- Element change
-
-    deposit (sum: INTEGER)
-            -- Add `sum' to account.
-        require -- (ref:pre_conditions)
-            non_negative: sum >= 0
-        do
-            all_deposits.extend (sum)
-            balance := balance + sum
-        ensure
-            one_more_deposit: deposit_count = old deposit_count + 1
-            updated: balance = old balance + sum
-        end
-
-feature {NONE} -- Implementation
-
-    all_deposits: DEPOSIT_LIST
-            -- List of deposits since account's opening.
-
-invariant -- (ref:invariants)
-    consistent_balance: balance = all_deposits.total
-
-end -- class ACCOUNT
+deposit (sum: INTEGER)
+        -- Add `sum' to account.
+    require -- (ref:require)
+        non_negative: sum >= 0
+    do
+        all_deposits.extend (sum)
+        balance := balance + sum
+    ensure -- (ref:ensure)
+        one_more_deposit: deposit_count = old deposit_count + 1
+        updated: balance = old balance + sum
+    end
 #+end_src
 
-- [[(documentation)]] :: Every class needs documentation.
-- [[(implementation)]] :: These blocks are the implementation code.
-- [[(pre_conditions)]] :: A precondition is a responsibility of the client of a routine (a method): the client must satisfy it to get the right to call the routine.
-- [[(post_conditions)]] :: A postcondition is a commitment of the routine: it is true after the routine executes.
-- [[(invariants)]] :: An invariant is true after the execution of every routine.
+- [[(require)]] :: A precondition is a responsibility of the client of a routine (a method): the client must satisfy it to get the right to call the routine.
+- [[(ensure)]] :: A postcondition is a commitment of the routine: it is true after the routine executes.
 
+A class also has an invariant, which is true after the execution of every routine.
+[[*The ACCOUNT class][The appendix]] has the full class.
 
 *** Contract view (-flatshort)
 
 Contracts are an important part of Eiffel, so the compiler has a view that shows the contracts of a class without the implementation.
 The options =-short= and =-flatshort= give this view.
 The flat-short form also has the features that the class inherits.
+This is the view of the routine =deposit=:
 
-#+NAME: contract_view
-#+CAPTION: Listing 2: Contract View of the ACCOUNT class
-#+BEGIN_SRC bash :exports both :results output :dir eiffel_example
-  ec -batch -config ./account.ecf -short ACCOUNT 2>&1 | sed --quiet '/^note/,$p'
-#+END_SRC
-
-#+RESULTS: contract_view
+# A copy of a part of the contract view in the appendix.
 #+begin_example
-note
-	description: "Simple bank accounts"
-
-class interface
-	ACCOUNT
-
-create
-	make
-
-feature -- Access
-
-	balance: INTEGER_32
-			-- Current balance
-
-	deposit_count: INTEGER_32
-			-- Number of deposits made since opening
-
-feature -- Element change
-
-	deposit (sum: INTEGER_32)
-			-- Add `sum` to account.
-		require
-			non_negative: sum >= 0
-		ensure
-			one_more_deposit: deposit_count = old deposit_count + 1
-			updated: balance = old balance + sum
-
-invariant
-	consistent_balance: balance = all_deposits.total
-
-end -- class ACCOUNT
-
+deposit (sum: INTEGER_32)
+        -- Add `sum` to account.
+    require
+        non_negative: sum >= 0
+    ensure
+        one_more_deposit: deposit_count = old deposit_count + 1
+        updated: balance = old balance + sum
 #+end_example
+
+[[*The contract view of the ACCOUNT class][The appendix]] has the command and the view of the full class.
 
 *** AutoTest
 
@@ -182,287 +241,56 @@ You had to execute the program to see if it violated a contract.
 The work [cite:@autotest] uses the contracts as the oracle of tests, and generates tests automatically at random.
 EiffelStudio also has a testing framework, like JUnit for Java, that executes the tests that a person writes.
 We did not use AutoTest in this study.
-
-An example of such a test is:
-
-#+name: autotest-for-account-class
-#+caption: AutoTest for ACCOUNT class
-#+HEADER: :transclude "[[file:eiffel_example/test_account.e]]"
-#+begin_src eiffel
-note
-    description: "Tests of ACCOUNT."
-    testing: "type/manual"
-
-class
-    TEST_ACCOUNT
-
-inherit
-    EQA_TEST_SET
-
-feature -- Test routines
-
-    test_new_account
-            -- Is a new account empty?
-        local
-            account: ACCOUNT
-        do
-            create account.make
-            assert ("no_deposits", account.deposit_count = 0)
-            assert ("no_balance", account.balance = 0)
-        end
-
-    test_deposit
-            -- Do two deposits add to the balance?
-        local
-            account: ACCOUNT
-        do
-            create account.make
-            account.deposit (100)
-            account.deposit (50)
-            assert ("two_deposits", account.deposit_count = 2)
-            assert ("balance_is_the_sum", account.balance = 150)
-        end
-
-end
-#+end_src
-
-And the output when running the tests would look like:
-
-#+name: executing-the-tests
-#+caption: Executing the tests
-#+begin_src bash :exports both :results both :dir eiffel_example
-  ec -batch -config ./account.ecf -tests -stop 2>&1 | sed --quiet '/^Executing/,$p'
-#+end_src
-
-#+RESULTS: executing-the-tests
-: Executing 2 tests
-:
-: test_deposit (TEST_ACCOUNT): pass
-: test_new_account (TEST_ACCOUNT): pass
-:
-: Execution complete
-:
-: 2 tests total (2 executed, 0 failing, 0 unresolved)
-:
-
+[[*A test class of ACCOUNT, and its run][The appendix]] has a test class of =ACCOUNT= that a person wrote, and the output of its run.
 
 *** Autoproof
 
 The work of [cite:@autoproof] added AutoProof, a static verifier for Eiffel.
 AutoProof extracts the contracts and other properties of a class, and proves them with a solver such as Z3.
 
-AutoProof needs a little more from the class than AutoTest does:
-
-#+name: autoproof-for-account-class
-#+caption: The ACCOUNT class with the annotations that AutoProof needs
-#+HEADER: :transclude "[[file:eiffel_example/autoproof/account.e]]"
-#+begin_src eiffel
-note
-    description: "Simple bank accounts"
-
-class
-    ACCOUNT
-
-create
-    make
-
-feature {NONE} -- Initialization
-
-    make
-            -- Open an account with no deposits.
-        note
-            status: creator -- (ref:creator)
-        do
-            create all_deposits.make
-        ensure
-            no_deposits: deposit_count = 0
-        end
-
-feature -- Access
-
-    balance: INTEGER
-            -- Current balance
-
-    deposit_count: INTEGER
-            -- Number of deposits made since opening
-        do
-            Result := all_deposits.count
-        ensure
-            definition: Result = all_deposits.count -- (ref:definition)
-        end
-
-feature -- Element change
-
-    deposit (sum: INTEGER)
-            -- Add `sum' to account.
-        require
-            non_negative: sum >= 0
-        do
-            all_deposits.extend (sum)
-            balance := balance + sum
-        ensure
-            one_more_deposit: deposit_count = old deposit_count + 1
-            updated: balance = old balance + sum
-        end
-
-feature {NONE} -- Implementation
-
-    all_deposits: DEPOSIT_LIST
-            -- List of deposits since account's opening.
-
-invariant
-    owns_deposits: owns = create {MML_SET [ANY]}.singleton (all_deposits) -- (ref:owns)
-    consistent_balance: balance = all_deposits.total
-
-end -- class ACCOUNT
-#+end_src
-
-And the output when running AutoProof would look like:
-
-#+name: executing-autoproof
-#+caption: Executing AutoProof
-#+begin_src bash :exports both :results output :dir eiffel_example/autoproof
-  apptainer exec --pid ../../../apptainer_imgs/eiffel.sif autoproof -batch -config project.ecf -autoproof ACCOUNT DEPOSIT_LIST 2>&1 | sed --quiet '/^=====/,$p'
-#+end_src
-
-#+RESULTS: executing-autoproof
-#+begin_example
-======================================
-ACCOUNT (invariant admissibility)
-Successfully verified (0.22s).
-======================================
-ACCOUNT.make (creator)
-Successfully verified (0.08s).
-======================================
-ACCOUNT.deposit_count
-Successfully verified (0.00s).
-======================================
-ACCOUNT.deposit
-Successfully verified (0.04s).
-======================================
-DEPOSIT_LIST (invariant admissibility)
-Successfully verified (0.05s).
-======================================
-DEPOSIT_LIST.make (creator)
-Successfully verified (0.02s).
-======================================
-DEPOSIT_LIST.extend
-Successfully verified (0.02s).
-#+end_example
-
-**** On the disadvantages of proofs
-
-This small example already shows one disadvantage of proofs.
-AutoProof could not prove the class that AutoTest tests.
-We had to make two changes before the proof passed.
-
-First, we added three annotations to =ACCOUNT=.
-The note [[(creator)][=status: creator=]] marks =make= as a creation procedure.
-The function =deposit_count= got [[(definition)][a postcondition]], because AutoProof reads only the contract of a function and not its body.
-The invariant got [[(owns)][the clause =owns=]], which says that the account owns its list of deposits.
-Without that clause, the invariant cannot refer to the total of the list.
-
-Second, we replaced =DEPOSIT_LIST=.
-The tested version inherits from =LINKED_LIST= of the standard library, which has no proof.
-AutoProof stopped on it with an internal error.
-The proved version keeps only two integers, the number of deposits and their sum.
-It does not store the deposits.
-
-We also tried a list from the verified library EiffelBase2 that stores them.
-AutoProof proved all of it except =extend=, and we did not complete that proof.
-
+AutoProof needs more from a class than a test does.
+It could not prove the =ACCOUNT= class as we tested it.
+We had to add three annotations to the class, and to replace its list of deposits with a simpler class.
 So the program that we proved is not the program that we tested.
-A proof can need more annotations than the contract has, and a simpler program than the one we wanted.
+[[*The ACCOUNT class with the annotations that AutoProof needs][The appendix]] has the proved class and the output of AutoProof, and [[*On the disadvantages of proofs][explains the two changes]].
 
 This is the first lesson for the use of proofs.
 Write the code with the proof in mind from the start, because it is hard work to add a proof later.
 
 *** Seeding contradiction from Proof to Tests
 
-The previous example shows that a proof is hard to add to code that was written without it.
+The example of the =ACCOUNT= class shows that a proof is hard to add to code that was written without it.
 But if we have the proof, do we still need to write tests?
 In [cite:@combining_tests_and_proofs] the authors make the convincing case that both are needed.
 In [cite:@seeding_contradiction] they go further: they generate the tests from the prover, without running the code and not at random.
 AutoProof seeds a check that fails in every branch of a routine, and turns each failed proof into a test.
 With the flag =-branchtests=, AutoProof writes a test for each branch that it can reach, with the loops unrolled to a fixed depth.
 
-For example, this command generates the tests of the =ACCOUNT= class that AutoProof proved:
+For example, this is the test that AutoProof generates for the routine =deposit= of the =ACCOUNT= class that it proved:
 
-#+name: executing-branchtests
-#+caption: The tests that AutoProof generates for the ACCOUNT class
-#+begin_src bash :exports both :results output :wrap src eiffel :dir eiffel_example/autoproof
-  apptainer exec --pid ../../../apptainer_imgs/eiffel.sif autoproof -batch -config project.ecf -autoproof -bulk -branchtests -autounroll -unrolldepth 2 ACCOUNT > /dev/null 2>&1
-  cat failed_tests.e
-  rm failed_tests.e
-#+end_src
-
-#+RESULTS: executing-branchtests
+# A copy of one test of the generated file in the appendix.
 #+begin_src eiffel
-class FAILED_TESTS
-
-inherit
-	EQA_TEST_SET
-
-feature -- Tests from failed proofs
-
-	test_ACCOUNT
-		do
-				test_ACCOUNT_make_1
-				test_ACCOUNT_deposit_count_1
-				test_ACCOUNT_deposit_1
-		end
-
-	test_ACCOUNT_make_1
-		local
-			current_object: ACCOUNT
-			current_object_all_deposits: DEPOSIT_LIST
-		do
-			create current_object.make
-			{P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
-			create current_object_all_deposits.make
-			{P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
-			{P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
-			{P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
-			current_object.make
-		end
-
-	test_ACCOUNT_deposit_count_1
-		local
-			current_object: ACCOUNT
-			current_object_all_deposits: DEPOSIT_LIST
-			deposit_count_result: INTEGER_32
-		do
-			create current_object.make
-			{P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
-			create current_object_all_deposits.make
-			{P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
-			{P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
-			{P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
-			deposit_count_result := current_object.deposit_count
-		end
-
-	test_ACCOUNT_deposit_1
-		local
-			current_object: ACCOUNT
-			current_object_all_deposits: DEPOSIT_LIST
-			sum: INTEGER_32
-		do
-			create current_object.make
-			{P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
-			create current_object_all_deposits.make
-			{P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
-			{P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
-			{P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
-			sum := 100
-			current_object.deposit (sum)
-		end
-
-end
+test_ACCOUNT_deposit_1
+    local
+        current_object: ACCOUNT
+        current_object_all_deposits: DEPOSIT_LIST
+        sum: INTEGER_32
+    do
+        create current_object.make
+        {P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
+        create current_object_all_deposits.make
+        {P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
+        {P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
+        {P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
+        sum := 100
+        current_object.deposit (sum)
+    end
 #+end_src
 
 AutoProof writes one test for each routine of =ACCOUNT=, because each routine has one branch.
 A test builds the object, sets its fields directly, and calls the routine.
 It has no assertion of its own.
+[[*The tests that AutoProof generates for the ACCOUNT class][The appendix]] has the command and the three tests.
 
 
 ** Verification code
@@ -499,16 +327,20 @@ In [cite:@verified_but_vacuous] the authors claim that one verification number i
 Examples are the 95% of [cite:@llms_and_lsp], the 80% of [cite:@vericoding] and the 42% of [cite:@algoveri].
 Each work reports one number for what are three different measurements.
 
-| Source of the specification | Surface A                                          | Surface B                                              | Surface C                                         |
-|-----------------------------+----------------------------------------------------+--------------------------------------------------------+---------------------------------------------------|
-| Contracts written by LLMs   | Does the contract verify, that is, is it coherent? | Is the generated code bound by the generated contract? | Does the contract reflect the actual requirement? |
+| Surface   | Contracts written by LLMs                              |
+|-----------+--------------------------------------------------------|
+| Surface A | Does the contract verify, that is, is it coherent?     |
+| Surface B | Is the generated code bound by the generated contract? |
+| Surface C | Does the contract reflect the actual requirement?      |
 
 In [cite:@llms_and_lsp] the source of the contracts is different: people wrote them, and they are in public datasets.
 
 
-| Source of the specification | Surface A                                 | Surface B                                                                              | Surface C                                                                             |
-|-----------------------------+-------------------------------------------+----------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------|
-| Contracts written by humans | Does AutoProof verify the answer?         | Does the answer keep the contracts, or did the LLM change them to make the proof pass? | Does the answer have the same behavior as the correct version on the generated tests? |
+| Surface   | Contracts written by humans                                                            |
+|-----------+----------------------------------------------------------------------------------------|
+| Surface A | Does AutoProof verify the answer?                                                      |
+| Surface B | Does the answer keep the contracts, or did the LLM change them to make the proof pass? |
+| Surface C | Does the answer have the same behavior as the correct version on the generated tests?  |
 
 
 This work confirmed, in the literature, what we saw in [[*The observation that started this work][the observation that started this work]].
@@ -526,11 +358,11 @@ We use the two datasets of [cite:@llms_and_lsp], so that we can compare our rate
 Both are translations of public datasets into Eiffel.
 
 =maple-recursive-eiffel= [cite:@maple-recursive-eiffel_2024] has 26 bugs.
-It is a translation of the Maple dataset from C.
+It is a translation of the Maple dataset [cite:@maple_recursive_benchmark] from C.
 It has no correct versions, so we wrote them.
 
 =buggy-java-jml-eiffel= [cite:@buggy-java-jml-eiffel_2024] has 531 bugs of 28 kinds.
-It is a translation of the BuggyJava+JML dataset from Java and JML.
+It is a translation of the BuggyJava+JML dataset [cite:@buggy-java-jml] from Java and JML.
 It has the correct version of every bug.
 
 A bug is one or more Eiffel classes that AutoProof does not verify.
@@ -832,7 +664,7 @@ The works that we reviewed [cite:@vericoding] [cite:@algoveri] assume that the s
 Our own work started with the same assumption.
 [cite:@verified_but_vacuous] questions it with Surface C: does a program that the verifier accepts have the wanted behavior?
 The usual definition of correctness does not help here.
-For Bertrand Meyer, a program is correct when it conforms to its specification.
+For Bertrand Meyer [cite:@OOSC], a program is correct when it conforms to its specification.
 So correctness is relative to the specification, and a proof says nothing about the specification itself.
 
 Our results show two different ways in which the specification fails.
@@ -986,6 +818,12 @@ Two more go further than the threats:
   Use a prompt with no offer of a report, or ask that the report names the contract and the reason.
   Then measure the wrong reports.
 
+* References
+:PROPERTIES:
+:UNNUMBERED: t
+:END:
+#+print_bibliography:
+
 #+LATEX: \appendix
 * Appendix
 
@@ -1063,3 +901,374 @@ The command =autoproof= is the Eiffel compiler with the prover added, so the req
 #+end_src
 
 #+end_transcluded
+
+** The Eiffel listings of the Background
+These are the full listings of the examples in [[*Eiffel an ecosystem for dynamic and static verification.][the Background]].
+
+*** The ACCOUNT class
+
+#+HEADER: :transclude "[[file:eiffel_example/account.e]]"
+#+begin_src eiffel
+note -- (ref:documentation)
+    description: "Simple bank accounts"
+
+class
+    ACCOUNT
+
+create
+    make
+
+feature {NONE} -- Initialization
+
+    make
+            -- Open an account with no deposits.
+        do -- (ref:implementation)
+            create all_deposits.make
+        ensure -- (ref:postconditions)
+            no_deposits: deposit_count = 0
+        end
+
+feature -- Access
+
+    balance: INTEGER
+            -- Current balance
+
+    deposit_count: INTEGER
+            -- Number of deposits made since opening
+        do
+            Result := all_deposits.count
+        end
+
+feature -- Element change
+
+    deposit (sum: INTEGER)
+            -- Add `sum' to account.
+        require -- (ref:preconditions)
+            non_negative: sum >= 0
+        do
+            all_deposits.extend (sum)
+            balance := balance + sum
+        ensure
+            one_more_deposit: deposit_count = old deposit_count + 1
+            updated: balance = old balance + sum
+        end
+
+feature {NONE} -- Implementation
+
+    all_deposits: DEPOSIT_LIST
+            -- List of deposits since account's opening.
+
+invariant -- (ref:invariants)
+    consistent_balance: balance = all_deposits.total
+
+end -- class ACCOUNT
+#+end_src
+
+- [[(documentation)]] :: Every class needs documentation.
+- [[(implementation)]] :: These blocks are the implementation code.
+- [[(preconditions)]] :: A precondition is a responsibility of the client of a routine (a method): the client must satisfy it to get the right to call the routine.
+- [[(postconditions)]] :: A postcondition is a commitment of the routine: it is true after the routine executes.
+- [[(invariants)]] :: An invariant is true after the execution of every routine.
+
+*** The contract view of the ACCOUNT class
+
+#+NAME: contract_view
+#+CAPTION: Listing 2: Contract View of the ACCOUNT class
+#+BEGIN_SRC bash :exports both :results output :dir eiffel_example
+  ec -batch -config ./account.ecf -short ACCOUNT 2>&1 | sed --quiet '/^note/,$p'
+#+END_SRC
+
+#+RESULTS: contract_view
+#+begin_example
+note
+	description: "Simple bank accounts"
+
+class interface
+	ACCOUNT
+
+create
+	make
+
+feature -- Access
+
+	balance: INTEGER_32
+			-- Current balance
+
+	deposit_count: INTEGER_32
+			-- Number of deposits made since opening
+
+feature -- Element change
+
+	deposit (sum: INTEGER_32)
+			-- Add `sum` to account.
+		require
+			non_negative: sum >= 0
+		ensure
+			one_more_deposit: deposit_count = old deposit_count + 1
+			updated: balance = old balance + sum
+
+invariant
+	consistent_balance: balance = all_deposits.total
+
+end -- class ACCOUNT
+
+#+end_example
+
+*** A test class of ACCOUNT, and its run
+
+#+name: autotest-for-account-class
+#+caption: AutoTest for ACCOUNT class
+#+HEADER: :transclude "[[file:eiffel_example/test_account.e]]"
+#+begin_src eiffel
+note
+    description: "Tests of ACCOUNT."
+    testing: "type/manual"
+
+class
+    TEST_ACCOUNT
+
+inherit
+    EQA_TEST_SET
+
+feature -- Test routines
+
+    test_new_account
+            -- Is a new account empty?
+        local
+            account: ACCOUNT
+        do
+            create account.make
+            assert ("no_deposits", account.deposit_count = 0)
+            assert ("no_balance", account.balance = 0)
+        end
+
+    test_deposit
+            -- Do two deposits add to the balance?
+        local
+            account: ACCOUNT
+        do
+            create account.make
+            account.deposit (100)
+            account.deposit (50)
+            assert ("two_deposits", account.deposit_count = 2)
+            assert ("balance_is_the_sum", account.balance = 150)
+        end
+
+end
+#+end_src
+
+This is the output of the run of the tests:
+
+#+name: executing-the-tests
+#+caption: Executing the tests
+#+begin_src bash :exports both :results both :dir eiffel_example
+  ec -batch -config ./account.ecf -tests -stop 2>&1 | sed --quiet '/^Executing/,$p'
+#+end_src
+
+#+RESULTS: executing-the-tests
+: Executing 2 tests
+:
+: test_deposit (TEST_ACCOUNT): pass
+: test_new_account (TEST_ACCOUNT): pass
+:
+: Execution complete
+:
+: 2 tests total (2 executed, 0 failing, 0 unresolved)
+:
+
+*** The ACCOUNT class with the annotations that AutoProof needs
+
+#+name: autoproof-for-account-class
+#+caption: The ACCOUNT class with the annotations that AutoProof needs
+#+HEADER: :transclude "[[file:eiffel_example/autoproof/account.e]]"
+#+begin_src eiffel
+note
+    description: "Simple bank accounts"
+
+class
+    ACCOUNT
+
+create
+    make
+
+feature {NONE} -- Initialization
+
+    make
+            -- Open an account with no deposits.
+        note
+            status: creator -- (ref:creator)
+        do
+            create all_deposits.make
+        ensure
+            no_deposits: deposit_count = 0
+        end
+
+feature -- Access
+
+    balance: INTEGER
+            -- Current balance
+
+    deposit_count: INTEGER
+            -- Number of deposits made since opening
+        do
+            Result := all_deposits.count
+        ensure
+            definition: Result = all_deposits.count -- (ref:definition)
+        end
+
+feature -- Element change
+
+    deposit (sum: INTEGER)
+            -- Add `sum' to account.
+        require
+            non_negative: sum >= 0
+        do
+            all_deposits.extend (sum)
+            balance := balance + sum
+        ensure
+            one_more_deposit: deposit_count = old deposit_count + 1
+            updated: balance = old balance + sum
+        end
+
+feature {NONE} -- Implementation
+
+    all_deposits: DEPOSIT_LIST
+            -- List of deposits since account's opening.
+
+invariant
+    owns_deposits: owns = create {MML_SET [ANY]}.singleton (all_deposits) -- (ref:owns)
+    consistent_balance: balance = all_deposits.total
+
+end -- class ACCOUNT
+#+end_src
+
+This is the output of AutoProof:
+
+#+name: executing-autoproof
+#+caption: Executing AutoProof
+#+begin_src bash :exports both :results output :dir eiffel_example/autoproof
+  apptainer exec --pid ../../../apptainer_imgs/eiffel.sif autoproof -batch -config project.ecf -autoproof ACCOUNT DEPOSIT_LIST 2>&1 | sed --quiet '/^=====/,$p'
+#+end_src
+
+#+RESULTS: executing-autoproof
+#+begin_example
+======================================
+ACCOUNT (invariant admissibility)
+Successfully verified (0.22s).
+======================================
+ACCOUNT.make (creator)
+Successfully verified (0.08s).
+======================================
+ACCOUNT.deposit_count
+Successfully verified (0.00s).
+======================================
+ACCOUNT.deposit
+Successfully verified (0.04s).
+======================================
+DEPOSIT_LIST (invariant admissibility)
+Successfully verified (0.05s).
+======================================
+DEPOSIT_LIST.make (creator)
+Successfully verified (0.02s).
+======================================
+DEPOSIT_LIST.extend
+Successfully verified (0.02s).
+#+end_example
+
+*** On the disadvantages of proofs
+
+This small example already shows one disadvantage of proofs.
+AutoProof could not prove the class that AutoTest tests.
+We had to make two changes before the proof passed.
+
+First, we added three annotations to =ACCOUNT=.
+The note [[(creator)][=status: creator=]] marks =make= as a creation procedure.
+The function =deposit_count= got [[(definition)][a postcondition]], because AutoProof reads only the contract of a function and not its body.
+The invariant got [[(owns)][the clause =owns=]], which says that the account owns its list of deposits.
+Without that clause, the invariant cannot refer to the total of the list.
+
+Second, we replaced =DEPOSIT_LIST=.
+The tested version inherits from =LINKED_LIST= of the standard library, which has no proof.
+AutoProof stopped on it with an internal error.
+The proved version keeps only two integers, the number of deposits and their sum.
+It does not store the deposits.
+
+We also tried a list from the verified library EiffelBase2 that stores them.
+AutoProof proved all of it except =extend=, and we did not complete that proof.
+
+So the program that we proved is not the program that we tested.
+A proof can need more annotations than the contract has, and a simpler program than the one we wanted.
+
+*** The tests that AutoProof generates for the ACCOUNT class
+
+#+name: executing-branchtests
+#+caption: The tests that AutoProof generates for the ACCOUNT class
+#+begin_src bash :exports both :results output :wrap src eiffel :dir eiffel_example/autoproof
+  apptainer exec --pid ../../../apptainer_imgs/eiffel.sif autoproof -batch -config project.ecf -autoproof -bulk -branchtests -autounroll -unrolldepth 2 ACCOUNT > /dev/null 2>&1
+  cat failed_tests.e
+  rm failed_tests.e
+#+end_src
+
+#+RESULTS: executing-branchtests
+#+begin_src eiffel
+class FAILED_TESTS
+
+inherit
+	EQA_TEST_SET
+
+feature -- Tests from failed proofs
+
+	test_ACCOUNT
+		do
+				test_ACCOUNT_make_1
+				test_ACCOUNT_deposit_count_1
+				test_ACCOUNT_deposit_1
+		end
+
+	test_ACCOUNT_make_1
+		local
+			current_object: ACCOUNT
+			current_object_all_deposits: DEPOSIT_LIST
+		do
+			create current_object.make
+			{P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
+			create current_object_all_deposits.make
+			{P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
+			current_object.make
+		end
+
+	test_ACCOUNT_deposit_count_1
+		local
+			current_object: ACCOUNT
+			current_object_all_deposits: DEPOSIT_LIST
+			deposit_count_result: INTEGER_32
+		do
+			create current_object.make
+			{P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
+			create current_object_all_deposits.make
+			{P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
+			deposit_count_result := current_object.deposit_count
+		end
+
+	test_ACCOUNT_deposit_1
+		local
+			current_object: ACCOUNT
+			current_object_all_deposits: DEPOSIT_LIST
+			sum: INTEGER_32
+		do
+			create current_object.make
+			{P_INTERNAL}.set_integer_32_field_ ("balance", current_object, 0)
+			create current_object_all_deposits.make
+			{P_INTERNAL}.set_integer_32_field_ ("count", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_integer_32_field_ ("total", current_object_all_deposits, 0)
+			{P_INTERNAL}.set_reference_field_ ("all_deposits", current_object, current_object_all_deposits)
+			sum := 100
+			current_object.deposit (sum)
+		end
+
+end
+#+end_src

@@ -13,7 +13,7 @@ feature {NONE} -- Initialization
             -- Open an account with no deposits.
         do -- (ref:implementation)
             create all_deposits.make
-        ensure -- (ref:post_conditions)
+        ensure -- (ref:postconditions)
             no_deposits: deposit_count = 0
         end
 
@@ -32,7 +32,7 @@ feature -- Element change
 
     deposit (sum: INTEGER)
             -- Add `sum' to account.
-        require -- (ref:pre_conditions)
+        require -- (ref:preconditions)
             non_negative: sum >= 0
         do
             all_deposits.extend (sum)

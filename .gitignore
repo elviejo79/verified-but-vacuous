@@ -9,3 +9,9 @@ __pycache__/
 logs/full-*/
 # hard links for inspect view
 logs/view/
+# exports of the org documents
+README.html
+analysis/analysis.html
+build/
+# backups of the editor
+*~

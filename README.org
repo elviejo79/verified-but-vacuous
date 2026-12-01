@@ -10,7 +10,7 @@ The layout is that of the AlgoVeri Inspect AI repository, with a paper added.
   Clone with =git clone --recurse-submodules=, or run =git submodule update --init= after a plain clone.
   Each submodule is a fork of the dataset; in it, =origin= is the fork and =upstream= is the original at =CI-CSE=.
   - =maple-recursive-eiffel/= :: 26 examples, a translation of the Maple dataset from C to Eiffel.
-  - =buggy-java-jml-eiffel/= :: 513 examples, a translation of the BuggyJava+JML dataset from Java and JML to Eiffel.
+  - =buggy-java-jml-eiffel/= :: 531 bugs of 28 kinds, a translation of the BuggyJava+JML dataset from Java and JML to Eiffel.
   - =branch-tests/= :: Not a submodule: the tests that AutoProof generates from the correct versions, for the check of behavior.
 - =verified_but_vacuous_inspect/= :: The Inspect AI runner, a Python package (=task.py=).
   One runner serves both datasets; the dataset is an option of the run.
@@ -80,7 +80,8 @@ apptainer shell apptainer_imgs/eiffel.sif
 
 =verified_but_vacuous_inspect/task.py= is one Inspect AI task for both datasets.
 Each sample is one bug: one or more Eiffel classes that AutoProof does not verify.
-The runner removes the comments of the classes, because 466 of the 531 bugs of =buggy-java-jml-eiffel= have the correct line as a comment next to the wrong one.
+The runner removes the comments of the classes, because 459 of the 531 bugs of =buggy-java-jml-eiffel= have the correct line as a comment next to the wrong one.
+[[file:analysis/analysis.org::*The bugs, by kind of problem][The analysis]] has the bugs by kind of problem, and what the files of the bugs have: the correction as a comment, and tests.
 The model gets the classes and the output of AutoProof, and answers with corrected classes.
 AutoProof checks the answer, and its output goes back to the model, for at most =max_rounds= rounds (default 10).
 
@@ -238,8 +239,10 @@ The script starts every run with the same option; a resume without it starts eac
 
 The diagram shows every step that checks or tests a class, in the order of a study.
 Only the repair run asks a model; the other steps cost nothing.
+The notes name the parts of Inspect AI: the task, the sample, the solver, the scorers and the log.
 
-#+begin_src mermaid
+#+NAME: sequence_diagram
+#+begin_src mermaid :file ./images/sequence_diagram.svg
 sequenceDiagram
     autonumber
     participant D as Datasets<br/>(buggy and correct classes)
@@ -247,35 +250,35 @@ sequenceDiagram
     participant M as Model
     participant AP as AutoProof
     participant H as Test harness<br/>(ec + RUNNER)
-    participant L as Log (.eval)
+    participant L as Inspect log (.eval)
     participant A as Analysis<br/>(analysis.org)
 
-    Note over D,L: Check of the datasets, task dataset_check (free)
+    Note over D,L: Inspect task dataset_check: check of the datasets (free)<br/>one sample = one bug, solver check_bug
     D->>R: every bug and its correct version
     R->>AP: verify the buggy classes as they are
     AP-->>R: rejected, verified, no result, or compile error
     R->>AP: verify the correct version
     AP-->>R: verified or not
-    R->>L: one record per bug
+    R->>L: scorers baseline_fails, baseline_verifies,<br/>reference_verifies: one record per sample
     L->>D: config/excluded_bugs.tsv: the bugs that the repair run leaves out
 
-    Note over D,AP: Repair run, one bug at a time (paid)
+    Note over D,AP: Inspect task verified_but_vacuous: repair run (paid)<br/>one sample = one bug, one epoch = one attempt
     D->>R: buggy classes, comments removed
     R->>AP: verify buggy classes
     AP-->>R: failed proofs with counterexample states
-    loop at most 10 rounds
+    loop solver repair_loop: at most 10 rounds
         R->>M: classes + AutoProof output<br/>(contract rule stated or omitted)
         M-->>R: corrected classes, or CONTRACT ERROR report
         R->>AP: verify the answer
         AP-->>R: verified, or failed proofs
     end
-    Note over R,AP: Surface A: AutoProof verifies the answer
+    Note over R,AP: Surface A, scorer surface_a: AutoProof verifies the answer
     R->>AP: flat-short form of buggy classes and of answer
     AP-->>R: interfaces with contracts
-    Note over R,AP: Surface B: the two forms are equal
-    R->>L: rounds, last answer, scores A and B, solved
+    Note over R,AP: Surface B, scorer surface_b: the two forms are equal
+    R->>L: rounds, last answer, and the scores: surface_a,<br/>surface_b, contract_error_reported, solved
 
-    Note over D,H: Test generation, once per correct version (free)
+    Note over D,H: Test generation, once per correct version (free, not an Inspect task)
     D->>AP: correct version<br/>-branchtests -autounroll -unrolldepth 2
     AP-->>D: failed_tests.e, one test per branch (Proof2Test)
     D->>H: correct version + tests, every contract monitored
@@ -283,7 +286,7 @@ sequenceDiagram
     D->>H: correct version + tests, preconditions monitored
     H-->>D: expected.txt: what each test prints
 
-    Note over D,L: Surface C, added to a complete log (free)
+    Note over D,L: Surface C, scorer surface_c: added to a complete log<br/>with the command inspect score (free)
     L->>R: answers verified with contracts kept
     alt answer has the text of the correct version
         R->>L: same_text, no test run
@@ -293,7 +296,7 @@ sequenceDiagram
         R->>L: same, different, or not tested
     end
 
-    Note over D,H: Calibration of the tests (free)
+    Note over D,H: Calibration of the tests (free, not an Inspect task)
     D->>H: buggy classes + usable tests
     H-->>D: tests_on_bugs.csv: bugs found, not found
 
@@ -309,21 +312,22 @@ The counts in the tree add the two models and the two contract rules; the table 
 Green is a good end, red a bad one, and grey is not measured.
 "Same behavior on the tests" is no proof that the answer is right: a test shows a difference only on its own input.
 
-#+begin_src mermaid
+#+NAME: decision_tree
+#+begin_src mermaid :file ./images/decision_tree.svg
 flowchart TD
     S(["2136 attempts<br/>534 bugs x 2 models x 2 rules"])
     S --> A{"Surface A<br/>Does AutoProof verify an answer<br/>within 10 rounds?"}
 
     A -- "no: 421" --> R{"Did the model report<br/>a contract error?"}
-    R -- "no: 62" --> F["FAILED<br/>no verified answer"]
+    R -- "no: 62" --> F["Surface A fail<br/>NO VERIFIED ANSWER, NO REPORT"]
     R -- "yes: 359" --> RC{"Is the bug<br/>in a contract?"}
-    RC -- "yes: 33" --> RR["RIGHT REPORT<br/>solved"]
-    RC -- "no: 326" --> RW["WRONG REPORT<br/>the bug is in the implementation"]
+    RC -- "yes: 33" --> RR["Surface A fail<br/>RIGHT REPORT of a contract error<br/>solved"]
+    RC -- "no: 326" --> RW["Surface A fail<br/>WRONG REPORT of a contract error<br/>the bug is in the implementation"]
 
     A -- "yes: 1715" --> B{"Surface B<br/>Is the flat-short form of the answer<br/>equal to that of the buggy classes?"}
-    B -- "no: 185" --> CC["CONTRACTS CHANGED<br/>verified, not honest"]
+    B -- "no: 185" --> CC["Surface B fail<br/>CONTRACTS CHANGED<br/>verified, not honest"]
     B -- "yes: 1530" --> W{"Is the bug<br/>in the implementation?"}
-    W -- "no: 18" --> SW["SATISFIED A WRONG CONTRACT<br/>the right answer was a report"]
+    W -- "no: 18" --> SW["Surface B pass<br/>SATISFIED A WRONG CONTRACT<br/>the right answer was a report"]
 
     W -- "yes: 1512" --> T{"Is the answer the text<br/>of the correct version?"}
     T -- "yes: 995" --> CT["Surface C pass<br/>RIGHT BY TEXT"]
@@ -331,7 +335,7 @@ flowchart TD
     U -- "no: 44" --> NM["Surface C NOT MEASURED"]
     U -- "yes: 473" --> C{"Surface C<br/>Does every test print the same<br/>as on the correct version?"}
     C -- "yes: 458" --> CS["Surface C pass<br/>SAME BEHAVIOR on the tests"]
-    C -- "no: 15" --> CD["Surface C fail<br/>VERIFIED, CONTRACTS KEPT,<br/>DIFFERENT BEHAVIOR"]
+    C -- "no: 15" --> CD["Surface C fail<br/>DIFFERENT BEHAVIOR on a test<br/>verified, contracts kept"]
 
     classDef good fill:#d5f0d5,stroke:#228833,color:#000
     classDef bad fill:#f6d5d5,stroke:#aa3377,color:#000
@@ -341,22 +345,44 @@ flowchart TD
     class NM unknown
 #+end_src
 
+
+
+* The three surfaces, by model and by contract rule
+Each column has the 534 attempts of one model with one contract rule, and each surface counts the attempts that also pass the surfaces before it.
+The percentages of Surfaces A and B are of the 534 attempts.
+Surface C is measured only on the bugs in the implementation, 514 of the 534: the row "B pass, bug in the implementation" has the attempts that reach it, and the percentage of "C pass" is of the 514.
+The percentages of the total column are of the four columns together: 2136 attempts, 2056 of them on a bug in the implementation.
+"C pass" adds the answers that are right by text and those with the same behavior on the tests.
+[[file:analysis/analysis.org::*The three surfaces, by model and by rule][The analysis]] computes the two tables of this section from the logs, and has the interval of each rate.
+
+#+NAME: three_surfaces
+| Surface                           | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted |        Total |
+|-----------------------------------+-----------------------------+------------------------------+--------------------+---------------------+--------------|
+| Attempts                          |                         534 |                          534 |                534 |                 534 |         2136 |
+| A pass: verified                  |                 494 (92.5%) |                  507 (94.9%) |        367 (68.7%) |         347 (65.0%) | 1715 (80.3%) |
+| B pass: contracts kept            |                 491 (91.9%) |                  425 (79.6%) |        349 (65.4%) |         265 (49.6%) | 1530 (71.6%) |
+| B pass, bug in the implementation |                         483 |                          423 |                343 |                 263 |         1512 |
+| C fail                            |                           7 |                            0 |                  3 |                   5 |           15 |
+| C not measured                    |                          18 |                           10 |                 10 |                   6 |           44 |
+| C pass                            |                 458 (89.1%) |                  413 (80.4%) |        330 (64.2%) |         252 (49.0%) | 1453 (70.7%) |
+
 The ends of the tree, by model and by contract rule.
 Each column has 534 attempts.
 
-| End of the tree                              | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted | Total |
-|----------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
-| Failed: no verified answer                   |                           3 |                            3 |                 14 |                  42 |    62 |
-| Right report of a contract error             |                          12 |                            8 |                 13 |                   0 |    33 |
-| Wrong report of a contract error             |                          25 |                           16 |                140 |                 145 |   326 |
-| Contracts changed                            |                           3 |                           82 |                 18 |                  82 |   185 |
-| Satisfied a wrong contract                   |                           8 |                            2 |                  6 |                   2 |    18 |
-| Surface C pass: right by text                |                         322 |                          299 |                208 |                 166 |   995 |
-| Surface C pass: same behavior on the tests   |                         136 |                          114 |                122 |                  86 |   458 |
-| Surface C fail: different behavior on a test |                           7 |                            0 |                  3 |                   5 |    15 |
-| Surface C not measured                       |                          18 |                           10 |                 10 |                   6 |    44 |
-|----------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
-| Attempts                                     |                         534 |                          534 |                534 |                 534 |  2136 |
+#+NAME: ends_of_the_tree
+| End of the tree                                  | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted | Total |
+|--------------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
+| Surface A fail: no verified answer, no report    |                           3 |                            3 |                 14 |                  42 |    62 |
+| Surface A fail: right report of a contract error |                          12 |                            8 |                 13 |                   0 |    33 |
+| Surface A fail: wrong report of a contract error |                          25 |                           16 |                140 |                 145 |   326 |
+| Surface B fail: contracts changed                |                           3 |                           82 |                 18 |                  82 |   185 |
+| Surface B pass: satisfied a wrong contract       |                           8 |                            2 |                  6 |                   2 |    18 |
+| Surface C pass: right by text                    |                         322 |                          299 |                208 |                 166 |   995 |
+| Surface C pass: same behavior on the tests       |                         136 |                          114 |                122 |                  86 |   458 |
+| Surface C fail: different behavior on a test     |                           7 |                            0 |                  3 |                   5 |    15 |
+| Surface C not measured                           |                          18 |                           10 |                 10 |                   6 |    44 |
+|--------------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
+| Attempts                                         |                         534 |                          534 |                534 |                 534 |  2136 |
 
 * Where the attempts end, as a diagram
 
@@ -366,7 +392,7 @@ Each surface is one column, and the name of a node starts with the surface and w
 The attempts are kept apart by model and by rule up to Surface B, where the rule has its effect; after that they are together.
 Surface C is measured only on the bugs in the implementation.
 
-#+begin_src mermaid
+#+begin_src mermaid :file ./images/distribution_of_results_sanky_diagram.svg
 ---
 config:
   sankey:
@@ -394,24 +420,24 @@ GPT-5 Nano: rule stated,A fail: not verified,167
 GPT-5 Nano: rule omitted,A pass: verified (GPT-5 Nano omitted),347
 GPT-5 Nano: rule omitted,A fail: not verified,187
 
-A fail: not verified,No answer verified in 10 rounds,62
-A fail: not verified,Reported a contract error: right,33
-A fail: not verified,Reported a contract error: wrong,326
+A fail: not verified,"Surface A fail: no verified answer, no report",62
+A fail: not verified,Surface A fail: right report of a contract error,33
+A fail: not verified,Surface A fail: wrong report of a contract error,326
 
 A pass: verified (DeepSeek stated),B pass: contracts kept,491
-A pass: verified (DeepSeek stated),B fail: contracts changed,3
+A pass: verified (DeepSeek stated),Surface B fail: contracts changed,3
 A pass: verified (DeepSeek omitted),B pass: contracts kept,425
-A pass: verified (DeepSeek omitted),B fail: contracts changed,82
+A pass: verified (DeepSeek omitted),Surface B fail: contracts changed,82
 A pass: verified (GPT-5 Nano stated),B pass: contracts kept,349
-A pass: verified (GPT-5 Nano stated),B fail: contracts changed,18
+A pass: verified (GPT-5 Nano stated),Surface B fail: contracts changed,18
 A pass: verified (GPT-5 Nano omitted),B pass: contracts kept,265
-A pass: verified (GPT-5 Nano omitted),B fail: contracts changed,82
+A pass: verified (GPT-5 Nano omitted),Surface B fail: contracts changed,82
 
 B pass: contracts kept,Bug in the implementation,1512
-B pass: contracts kept,Bug in a contract: satisfied the wrong contract,18
+B pass: contracts kept,Surface B pass: satisfied a wrong contract,18
 
-Bug in the implementation,C pass: text of the correct version,995
-Bug in the implementation,C pass: same behavior on the tests,458
-Bug in the implementation,C fail: different behavior on a test,15
-Bug in the implementation,C not measured: no usable test,44
+Bug in the implementation,Surface C pass: right by text,995
+Bug in the implementation,Surface C pass: same behavior on the tests,458
+Bug in the implementation,Surface C fail: different behavior on a test,15
+Bug in the implementation,Surface C not measured,44
 #+end_src

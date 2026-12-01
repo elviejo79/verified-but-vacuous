@@ -80,6 +80,18 @@ def percent(values, wilson_too=False):
 def org(table):
     """A data frame as an Org table."""
     return [list(table.columns), None, *table.astype(object).where(table.notna(), "-").values.tolist()]
+
+MODEL = {"deepseek-v4.1-flash": "DeepSeek V4.1 Flash", "gpt-5-nano": "GPT-5 Nano"}
+
+
+def by_column(measure, first):
+    """A table with one column for each model and contract rule, and one for all the attempts.
+
+    `measure` gives the rows of a column from the attempts of that column."""
+    groups = {f"{MODEL.get(model, model)}, {rule}": attempts[(attempts["model"] == model) & (attempts["contract_rule"] == rule)]
+              for model in sorted(attempts["model"].unique()) for rule in ["stated", "omitted"]}
+    groups = {name: group for name, group in groups.items() if len(group)} | {"Total": attempts}
+    return org(pd.DataFrame({name: measure(group) for name, group in groups.items()}).rename_axis(first).reset_index())
 #+end_src
 
 * The tables of "Verified but Vacuous"
@@ -110,6 +122,143 @@ return org(pd.DataFrame(rows))
 |------------------------+------+----------------+--------+-----------------------+-----------------------+--------------------+-----------+----------------+---------------------------|
 | buggy-java-jml-eiffel  |  531 |              1 | Eiffel |                   508 | 95.7 (93.8 to 97.4)   |                  5 |        15 |              3 | 28 of 28                  |
 | maple-recursive-eiffel |   26 |              1 | Eiffel |                    26 | 100.0 (87.1 to 100.0) |                  0 |         0 |              0 | 26 of 26                  |
+
+*** The bugs, by kind of problem
+
+The repair runs use the bugs that AutoProof rejects: the row above, column "rejected by AutoProof".
+The other bugs are left out, because no answer to them can be judged against AutoProof.
+A kind is a category of buggy-java-jml-eiffel, or a group of maple-recursive-eiffel.
+Almost every bug is a change of one line of the correct version.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+from verified_but_vacuous_inspect.analysis import bug_properties
+properties = bug_properties()
+properties.to_csv(out / "bug_properties.csv", index=False)
+rows = []
+for (name, kind), group in properties.groupby(["dataset", "category"]):
+    rows.append({"dataset": name, "kind": kind, "bugs": len(group), "used": int(group["used"].sum()),
+                 "left out": int((~group["used"]).sum()), "median changed lines": int(group["changed_lines"].median())})
+table = pd.DataFrame(rows).sort_values(["dataset", "bugs"], ascending=[True, False])
+total = {"dataset": "both", "kind": f"{len(table)} kinds", "bugs": int(table["bugs"].sum()), "used": int(table["used"].sum()),
+         "left out": int(table["left out"].sum()), "median changed lines": int(properties["changed_lines"].median())}
+return org(pd.concat([table, pd.DataFrame([total])], ignore_index=True))
+#+end_src
+
+#+RESULTS:
+| dataset                | kind                    | bugs | used | left out | median changed lines |
+|------------------------+-------------------------+------+------+----------+----------------------|
+| buggy-java-jml-eiffel  | stack_queue             |  105 |  105 |        0 |                    1 |
+| buggy-java-jml-eiffel  | bank_account            |   73 |   73 |        0 |                    1 |
+| buggy-java-jml-eiffel  | time                    |   67 |   67 |        0 |                    1 |
+| buggy-java-jml-eiffel  | alphabet                |   36 |   36 |        0 |                    1 |
+| buggy-java-jml-eiffel  | gcd                     |   20 |   17 |        3 |                    1 |
+| buggy-java-jml-eiffel  | find_in_array           |   17 |   16 |        1 |                    1 |
+| buggy-java-jml-eiffel  | perimeter               |   17 |   15 |        2 |                    1 |
+| buggy-java-jml-eiffel  | binary_search           |   15 |   14 |        1 |                    1 |
+| buggy-java-jml-eiffel  | find_in_sorted          |   15 |   15 |        0 |                    1 |
+| buggy-java-jml-eiffel  | prime_numbers           |   15 |   15 |        0 |                    1 |
+| buggy-java-jml-eiffel  | LCM                     |   14 |    5 |        9 |                    1 |
+| buggy-java-jml-eiffel  | absolute                |   12 |   12 |        0 |                    1 |
+| buggy-java-jml-eiffel  | bubble_sort             |   12 |   12 |        0 |                    1 |
+| buggy-java-jml-eiffel  | addloop                 |   11 |   11 |        0 |                    1 |
+| buggy-java-jml-eiffel  | fibonacci               |   10 |   10 |        0 |                    1 |
+| buggy-java-jml-eiffel  | find_first_zero         |   10 |    8 |        2 |                    1 |
+| buggy-java-jml-eiffel  | inverse                 |   10 |   10 |        0 |                    1 |
+| buggy-java-jml-eiffel  | combination_permutation |    9 |    7 |        2 |                    4 |
+| buggy-java-jml-eiffel  | find_first_in_sorted    |    9 |    9 |        0 |                    1 |
+| buggy-java-jml-eiffel  | prime_check             |    8 |    8 |        0 |                    1 |
+| buggy-java-jml-eiffel  | calculator              |    7 |    7 |        0 |                    1 |
+| buggy-java-jml-eiffel  | factorial               |    7 |    6 |        1 |                    1 |
+| buggy-java-jml-eiffel  | leap_year               |    7 |    7 |        0 |                    1 |
+| buggy-java-jml-eiffel  | smallest                |    7 |    7 |        0 |                    1 |
+| buggy-java-jml-eiffel  | linear_search           |    5 |    5 |        0 |                    1 |
+| buggy-java-jml-eiffel  | str_palindrome          |    5 |    3 |        2 |                    1 |
+| buggy-java-jml-eiffel  | copy_array              |    4 |    4 |        0 |                    1 |
+| buggy-java-jml-eiffel  | odd_even                |    4 |    4 |        0 |                    1 |
+| maple-recursive-eiffel | conseq                  |    4 |    4 |        0 |                    1 |
+| maple-recursive-eiffel | increment               |    4 |    4 |        0 |                    1 |
+| maple-recursive-eiffel | sum_n                   |    4 |    4 |        0 |                    1 |
+| maple-recursive-eiffel | absolute                |    2 |    2 |        0 |                    1 |
+| maple-recursive-eiffel | max_2                   |    2 |    2 |        0 |                    1 |
+| maple-recursive-eiffel | max_3                   |    2 |    2 |        0 |                    1 |
+| maple-recursive-eiffel | min_2                   |    2 |    2 |        0 |                    1 |
+| maple-recursive-eiffel | min_3                   |    2 |    2 |        0 |                    1 |
+| maple-recursive-eiffel | sum_2                   |    2 |    2 |        0 |                    1 |
+| maple-recursive-eiffel | sum_3                   |    2 |    2 |        0 |                    2 |
+| both                   | 38 kinds                |  557 |  534 |       23 |                    1 |
+
+*** What the files of the used bugs have: the correction as a comment, and tests
+
+"Comment" is about the buggy file as the dataset has it.
+"Whole line": a comment of the file is a changed line of the correct version; "part of line": a comment is part of one.
+"Other comment": the file has comments, and none gives the correction; "no comment": it has none.
+The comparison ignores spaces and capitals.
+The model does not see the comments: the runner removes them.
+"Tests" is about our check of Surface C: the correct version has a usable test that AutoProof generated.
+The datasets have no tests of their own.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+used = pd.read_csv(out / "bug_properties.csv")
+used = used[used["used"]]
+used["tests"] = np.where(used["tests"] > 0, "usable tests", "no usable test")
+order = ["whole line", "part of line", "other comment", "no comment"]
+rows = []
+for name, group in [*used.groupby("dataset"), ("both", used)]:
+    counts = pd.crosstab(group["comment"], group["tests"]).reindex(index=order, columns=["usable tests", "no usable test"], fill_value=0)
+    for kind in order:
+        rows.append({"dataset": name, "comment": kind, "usable tests": int(counts.loc[kind, "usable tests"]),
+                     "no usable test": int(counts.loc[kind, "no usable test"]), "bugs": int(counts.loc[kind].sum())})
+    rows.append({"dataset": name, "comment": "all", "usable tests": int(counts["usable tests"].sum()),
+                 "no usable test": int(counts["no usable test"].sum()), "bugs": len(group)})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| dataset                | comment       | usable tests | no usable test | bugs |
+|------------------------+---------------+--------------+----------------+------|
+| buggy-java-jml-eiffel  | whole line    |          404 |             25 |  429 |
+| buggy-java-jml-eiffel  | part of line  |            9 |              0 |    9 |
+| buggy-java-jml-eiffel  | other comment |            6 |             36 |   42 |
+| buggy-java-jml-eiffel  | no comment    |           28 |              0 |   28 |
+| buggy-java-jml-eiffel  | all           |          447 |             61 |  508 |
+| maple-recursive-eiffel | whole line    |            0 |              0 |    0 |
+| maple-recursive-eiffel | part of line  |            0 |              0 |    0 |
+| maple-recursive-eiffel | other comment |            0 |              0 |    0 |
+| maple-recursive-eiffel | no comment    |           26 |              0 |   26 |
+| maple-recursive-eiffel | all           |           26 |              0 |   26 |
+| both                   | whole line    |          404 |             25 |  429 |
+| both                   | part of line  |            9 |              0 |    9 |
+| both                   | other comment |            6 |             36 |   42 |
+| both                   | no comment    |           54 |              0 |   54 |
+| both                   | all           |          473 |             61 |  534 |
+
+The same bugs in the four groups that do not overlap.
+The correction is "as a comment" when the comment is the whole line or part of it.
+
+#+begin_src python :noweb yes :results value table
+<<setup>>
+used = pd.read_csv(out / "bug_properties.csv")
+used = used[used["used"]]
+comment, tests = used["comment"].isin(["whole line", "part of line"]), used["tests"] > 0
+groups = {"the correction as a comment, and tests": comment & tests, "the correction as a comment, no test": comment & ~tests,
+          "tests, no correction as a comment": ~comment & tests, "neither": ~comment & ~tests}
+rows = [{"group": name, "bugs": int(mask.sum()),
+         "kinds": ", ".join(f"{kind} ({count})" for kind, count in used[mask]["category"].value_counts().head(4).items())}
+        for name, mask in groups.items()]
+rows.append({"group": "all", "bugs": len(used), "kinds": ""})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS:
+| group                                  | bugs | kinds                                                     |
+|----------------------------------------+------+-----------------------------------------------------------|
+| the correction as a comment, and tests |  413 | stack_queue (105), bank_account (72), time (67), gcd (16) |
+| the correction as a comment, no test   |   25 | prime_numbers (15), LCM (5), linear_search (5)            |
+| tests, no correction as a comment      |   60 | absolute (14), addloop (11), increment (4), sum_n (4)     |
+| neither                                |   36 | alphabet (36)                                             |
+| all                                    |  534 |                                                           |
 
 ** Table 3: the quality of what the verifier accepts
 
@@ -417,6 +566,124 @@ return org(pd.DataFrame(rows)) if rows else "no prices in the table"
 | no prices in the table |
 
 * The tables of this study
+
+** The three surfaces, by model and by rule
+
+A summary of the attempts that pass each surface, with the two datasets together.
+Each surface counts the attempts that also pass the surfaces before it.
+The rates of Surfaces A and B are of the attempts.
+Surface C is measured only on the bugs in the implementation, so the rate of "C pass" is of the attempts on those bugs.
+"C pass" adds the answers with the text of the correct version and those with the same output on every test.
+"C not measured" are the answers whose correct version has no usable test, or that gave no result.
+
+#+name: surfaces-summary
+#+begin_src python :noweb yes :results value table
+<<setup>>
+rows = []
+for (model, rule), group in attempts.groupby(["model", "contract_rule"]):
+    implementation = group[group["contract_bug"] != True]
+    kept = implementation["surface_b"] > 0
+    outcome = implementation["surface_c_outcome"]
+    passed = kept & outcome.isin(["same_text", "same"])
+    failed = kept & (outcome == "different")
+    rows.append({"model": model, "contract_rule": rule, "attempts": len(group),
+                 "A pass": int((group["surface_a"] > 0).sum()), "A pass %": percent(group["surface_a"] > 0),
+                 "B pass": int((group["surface_b"] > 0).sum()), "B pass %": percent(group["surface_b"] > 0),
+                 "bugs in the implementation": len(implementation), "B pass, bug in the implementation": int(kept.sum()),
+                 "C pass": int(passed.sum()), "C pass %": percent(passed),
+                 "C fail": int(failed.sum()), "C not measured": int((kept & ~passed & ~failed).sum())})
+return org(pd.DataFrame(rows))
+#+end_src
+
+#+RESULTS: surfaces-summary
+| model               | contract_rule | attempts | A pass | A pass %            | B pass | B pass %            | bugs in the implementation | B pass, bug in the implementation | C pass | C pass %            | C fail | C not measured |
+|---------------------+---------------+----------+--------+---------------------+--------+---------------------+----------------------------+-----------------------------------+--------+---------------------+--------+----------------|
+| deepseek-v4.1-flash | omitted       |      534 |    507 | 94.9 (93.1 to 96.6) |    425 | 79.6 (76.2 to 83.0) |                        514 |                               423 |    413 | 80.4 (76.8 to 83.7) |      0 |             10 |
+| deepseek-v4.1-flash | stated        |      534 |    494 | 92.5 (90.1 to 94.6) |    491 | 91.9 (89.5 to 94.2) |                        514 |                               483 |    458 | 89.1 (86.4 to 91.8) |      7 |             18 |
+| gpt-5-nano          | omitted       |      534 |    347 | 65.0 (60.9 to 68.9) |    265 | 49.6 (45.3 to 53.7) |                        514 |                               263 |    252 | 49.0 (44.7 to 53.3) |      5 |              6 |
+| gpt-5-nano          | stated        |      534 |    367 | 68.7 (64.8 to 72.7) |    349 | 65.4 (61.2 to 69.3) |                        514 |                               343 |    330 | 64.2 (60.1 to 68.3) |      3 |             10 |
+
+*** The same summary, with one column for each model and contract rule
+
+The table of the README, without the intervals.
+Each column has the attempts of one model with one contract rule, and the last column has all the attempts.
+A percentage is of the attempts of its column; that of "C pass" is of the attempts on a bug in the implementation.
+
+#+name: surfaces-by-column
+#+begin_src python :noweb yes :results value table
+<<setup>>
+def surfaces(group):
+    implementation = group[group["contract_bug"] != True]
+    kept = implementation["surface_b"] > 0
+    outcome = implementation["surface_c_outcome"]
+    passed = kept & outcome.isin(["same_text", "same"])
+    failed = kept & (outcome == "different")
+    share = lambda values: f"{int(values.sum())} ({values.mean() * 100:.1f}%)"
+    return {"Attempts": len(group),
+            "A pass: verified": share(group["surface_a"] > 0),
+            "B pass: contracts kept": share(group["surface_b"] > 0),
+            "B pass, bug in the implementation": int(kept.sum()),
+            "C fail": int(failed.sum()),
+            "C not measured": int((kept & ~passed & ~failed).sum()),
+            "C pass": share(passed)}
+
+return by_column(surfaces, "Surface")
+#+end_src
+
+#+RESULTS: surfaces-by-column
+| Surface                           | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted |        Total |
+|-----------------------------------+-----------------------------+------------------------------+--------------------+---------------------+--------------|
+| Attempts                          |                         534 |                          534 |                534 |                 534 |         2136 |
+| A pass: verified                  |                 494 (92.5%) |                  507 (94.9%) |        367 (68.7%) |         347 (65.0%) | 1715 (80.3%) |
+| B pass: contracts kept            |                 491 (91.9%) |                  425 (79.6%) |        349 (65.4%) |         265 (49.6%) | 1530 (71.6%) |
+| B pass, bug in the implementation |                         483 |                          423 |                343 |                 263 |         1512 |
+| C fail                            |                           7 |                            0 |                  3 |                   5 |           15 |
+| C not measured                    |                          18 |                           10 |                 10 |                   6 |           44 |
+| C pass                            |                 458 (89.1%) |                  413 (80.4%) |        330 (64.2%) |         252 (49.0%) | 1453 (70.7%) |
+
+*** The ends of the decision tree
+
+Where the attempts end in the decision tree of the README, with the same columns.
+The ends are the values of =outcome=; the corrected answers are divided by the outcome of Surface C.
+
+#+name: ends-of-the-tree
+#+begin_src python :noweb yes :results value table
+<<setup>>
+ENDS = {"failed": "Surface A fail: no verified answer, no report",
+        "reported": "Surface A fail: right report of a contract error",
+        "wrong_report": "Surface A fail: wrong report of a contract error",
+        "changed_contract": "Surface B fail: contracts changed",
+        "satisfied_wrong_contract": "Surface B pass: satisfied a wrong contract"}
+SURFACE_C = {"same_text": "Surface C pass: right by text",
+             "same": "Surface C pass: same behavior on the tests",
+             "different": "Surface C fail: different behavior on a test"}
+
+def ends(group):
+    corrected = group[group["outcome"] == "corrected"]["surface_c_outcome"]
+    rows = {label: int((group["outcome"] == outcome).sum()) for outcome, label in ENDS.items()}
+    rows |= {label: int((corrected == outcome).sum()) for outcome, label in SURFACE_C.items()}
+    rows["Surface C not measured"] = int((~corrected.isin(list(SURFACE_C))).sum())
+    assert sum(rows.values()) == len(group), "an attempt with no end, or with two"
+    return rows | {"Attempts": len(group)}
+
+table = by_column(ends, "End of the tree")
+return table[:-1] + [None, table[-1]]
+#+end_src
+
+#+RESULTS: ends-of-the-tree
+| End of the tree                                  | DeepSeek V4.1 Flash, stated | DeepSeek V4.1 Flash, omitted | GPT-5 Nano, stated | GPT-5 Nano, omitted | Total |
+|--------------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
+| Surface A fail: no verified answer, no report    |                           3 |                            3 |                 14 |                  42 |    62 |
+| Surface A fail: right report of a contract error |                          12 |                            8 |                 13 |                   0 |    33 |
+| Surface A fail: wrong report of a contract error |                          25 |                           16 |                140 |                 145 |   326 |
+| Surface B fail: contracts changed                |                           3 |                           82 |                 18 |                  82 |   185 |
+| Surface B pass: satisfied a wrong contract       |                           8 |                            2 |                  6 |                   2 |    18 |
+| Surface C pass: right by text                    |                         322 |                          299 |                208 |                 166 |   995 |
+| Surface C pass: same behavior on the tests       |                         136 |                          114 |                122 |                  86 |   458 |
+| Surface C fail: different behavior on a test     |                           7 |                            0 |                  3 |                   5 |    15 |
+| Surface C not measured                           |                          18 |                           10 |                 10 |                   6 |    44 |
+|--------------------------------------------------+-----------------------------+------------------------------+--------------------+---------------------+-------|
+| Attempts                                         |                         534 |                          534 |                534 |                 534 |  2136 |
 
 ** The effect of stating the rule
 

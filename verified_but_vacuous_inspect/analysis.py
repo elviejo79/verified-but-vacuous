@@ -235,6 +235,52 @@ def usage_table(usage: pd.DataFrame) -> pd.DataFrame:
     return table.assign(attempts=grouped.size()).reset_index()
 
 
+def bug_properties() -> pd.DataFrame:
+    """One row per bug of the two datasets, from the files: what the buggy file has and what we can test.
+
+    `used`: the repair task runs the bug. `changed_lines`: the lines that differ from the correct version.
+    `comment`: whether the buggy file, as the dataset has it, gives the correction in a comment:
+    "whole line" (a comment is a changed line of the correct version), "part of line", "other comment" or "no comment".
+    The comparison ignores spaces and capitals; the model does not see the comments.
+    `tests`: the usable tests that AutoProof generated from the correct version (see branch_tests.py).
+    """
+    import difflib
+    import re
+
+    from verified_but_vacuous_inspect import branch_tests, task
+
+    def squeezed(text: str) -> str:
+        return re.sub(r"\s+", "", text).lower()
+
+    rows = []
+    for name in (task.MAPLE, task.JML):
+        used = {sample.id for sample in task.dataset(name)}
+        for sample in task.dataset(name, with_excluded=True):
+            category = sample.metadata["category"]
+            folder = task.DATA / name / (category if name == task.JML else "")
+            comments, corrections, changed = [], [], 0
+            for file_name, buggy in sample.metadata["files"].items():
+                raw = (folder / file_name).read_text(encoding="utf-8-sig")
+                comments += [squeezed(found.group(1)[2:]) for found in task.STRING_OR_COMMENT.finditer(raw) if found.group(1)]
+                before = [squeezed(line) for line in buggy.splitlines()]
+                after = [squeezed(line) for line in sample.metadata["reference"][file_name].splitlines()]
+                for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, before, after, autojunk=False).get_opcodes():
+                    if tag != "equal":
+                        changed += max(i2 - i1, j2 - j1)
+                        corrections += [line for line in after[j1:j2] if line]
+            comments = [comment for comment in comments if len(comment) >= 4]
+            if any(comment == line for comment in comments for line in corrections):
+                kind = "whole line"
+            elif any(comment in line or line in comment for comment in comments for line in corrections):
+                kind = "part of line"
+            else:
+                kind = "other comment" if comments else "no comment"
+            home = branch_tests.TESTS / name / branch_tests.key_of(name, category, sample.id)
+            rows.append({"dataset": name, "category": category, "bug": sample.id, "used": sample.id in used,
+                         "changed_lines": changed, "comment": kind, "tests": len(branch_tests.usable(home))})
+    return pd.DataFrame(rows)
+
+
 def write_excluded(checks: pd.DataFrame) -> int:
     """Write the bugs that the repair task must not run; returns how many."""
     lines = ["# The bugs that the repair task does not run; written by verified_but_vacuous_inspect/analysis.py",

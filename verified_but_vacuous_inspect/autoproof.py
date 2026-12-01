@@ -38,7 +38,7 @@ STRING_OR_COMMENT = re.compile(r'"\[.*?\]"|"(?:[^"%\n]|%.)*"|\'(?:[^\'%\n]|%.)+\
 def without_comments(text: str) -> str:
     """`text` without its Eiffel comments. The line numbers do not change.
 
-    466 of the 531 bugs of buggy-java-jml-eiffel have the correct line as a comment next to the wrong one,
+    459 of the 531 bugs of buggy-java-jml-eiffel have the correct line as a comment next to the wrong one,
     so the model must not see the comments.
     """
     stripped = STRING_OR_COMMENT.sub(lambda found: "" if found.group(1) else found.group(0), text)

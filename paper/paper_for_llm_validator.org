@@ -175,8 +175,9 @@ end -- class ACCOUNT
 
 When contracts in Eiffel were invented they served as dynamic properties.
 Which meant you needed to actually execute the program in order to see if the contracts fired.
-In the work [cite:@autotest] they added a Unit Testing framework (like javas JUnit).
-That execute unit tests.
+The work [cite:@autotest] uses the contracts as the oracle of tests, and generates tests automatically at random.
+EiffelStudio also has a testing framework, like JUnit for Java, that executes the tests that a person writes.
+We did not use AutoTest in this study.
 
 An example of such a test is:
 
@@ -221,7 +222,7 @@ feature -- Test routines
 end
 #+end_src
 
-And the output when running AutoTest would look like:
+And the output when running the tests would look like:
 
 #+name: executing-the-tests
 #+caption: Executing the tests
@@ -380,7 +381,7 @@ But if we have the proof, do we still need to write tests?
 In [cite:@combining_tests_and_proofs] the authors make the convincing case that both are needed.
 In [cite:@seeding_contradiction] they go further: they generate the tests from the prover, without running the code and not at random.
 AutoProof seeds a check that fails in every branch of a routine, and turns each failed proof into a test.
-With the flag =-branchtests=, the tests reach every branch that can be reached.
+With the flag =-branchtests=, AutoProof writes a test for each branch that it can reach, with the loops unrolled to a fixed depth.
 
 For example, this command generates the tests of the =ACCOUNT= class that AutoProof proved:
 
@@ -490,7 +491,7 @@ and Lean (7.79% and 11.69%, respectively).
 ** But a single verification numebr is not enough
 
 In [cite:@verified_but_vacuous] the authors claim that a single number verification,
-Either the 96% of [cite:@llms_and_lsp], 80% of [cite:@vericoding] or the 42% of [cite:@algoveri],
+Either the 95% of [cite:@llms_and_lsp], 80% of [cite:@vericoding] or the 42% of [cite:@algoveri],
 Are insuficient data to make an informed decision.
 Were reporting a single number for what should have been 3 different data points.
 
@@ -583,9 +584,10 @@ Third, it lets the model report that a contract is wrong, in place of a correcti
 Some bugs of the datasets are in a contract, and for them a report is the right answer.
 We measure how often a report is right.
 
-Fourth, it measures the surfaces with the tools of the verifier, and no person or model writes a check.
+Fourth, it measures the surfaces with the tools of the verifier, and no person or model writes a test.
 The flat-short form of the compiler gives Surface B.
-The tests that AutoProof generates give Surface C.
+The tests that AutoProof generates give Surface C, with the correct version of each bug as the reference.
+We wrote the harness that runs the tests and compares what they print, and the correct versions of =maple-recursive-eiffel=.
 
 These four things give our four research questions:
 
@@ -631,9 +633,11 @@ The experiment has these steps:
     The flat-short form is the interface with the contracts and without the implementation.
 11. Judge a report of a contract error as right when the bug is in a contract, and as wrong when the bug is in the implementation.
 12. Generate tests with AutoProof from the correct version of each bug, one test for each branch.
+    AutoProof wrote 378 tests, for 53 of the 54 correct versions.
 13. Run each test on the correct version.
-    Leave out the tests whose input violates a precondition or an invariant.
+    Leave out the tests whose input violates a precondition or an invariant, and the tests that do not end on the correct version.
     Record what each of the other tests prints: these are the usable tests.
+    313 tests are usable, for 50 of the correct versions.
 14. Run the usable tests on the buggy classes, to know how many of the bugs the tests find.
 15. Surface C applies to an answer that passes Surface B on a bug in the implementation.
     The answer passes when it has the text of the correct version.
@@ -820,7 +824,7 @@ For those languages, the separation of the two is necessary to check the contrac
 
 *** A proof moves the trust to the specification
 
-The works that we reviewed [cite:@vericontest] [cite:@algoveri] assume that the specification is correct.
+The works that we reviewed [cite:@vericoding] [cite:@algoveri] assume that the specification is correct.
 Our own work started with the same assumption.
 [cite:@verified_but_vacuous] questions it with Surface C: does a program that the verifier accepts have the wanted behavior?
 The usual definition of correctness does not help here.
@@ -843,8 +847,11 @@ Our check has an assumption of its own: it trusts the correct version of each bu
 Surface C was possible because of two facts.
 First, there is a correct version of every bug.
 =buggy-java-jml-eiffel= has them, and we wrote those of =maple-recursive-eiffel=.
-Second, AutoProof generates tests from a class, one test for each branch, with the method of [cite:@combining_tests_and_proofs].
+Second, AutoProof generates tests from a class, one test for each branch, with the method of [cite:@seeding_contradiction].
 So the same tool gives the proof and the tests, and no person or model writes a test.
+A generated test has no check of the result.
+So we wrote a harness that prints the values of each test and compares them with those of the correct version.
+The harness also corrects defects of the generated tests.
 This is the source of the row "Surface C pass: same behavior on the tests".
 
 The check is not complete.
@@ -908,7 +915,7 @@ This can change how often a model changes a contract, so our rates are not those
 *** The limits of an attempt
 An attempt has at most 10 rounds, and one run of AutoProof has a time limit.
 So some attempts with no verified answer show the limit, not the ability of the model.
-23 bugs are left out, 14 of them because AutoProof gives no result within the time limit.
+23 bugs are left out, 15 of them because AutoProof gives no result, and for 14 of these 15 the cause is the time limit.
 
 ** Conclusion validity: are the numbers reliable?
 
@@ -951,7 +958,8 @@ The report of a model that a contract is wrong cannot be trusted as it is.
 On the bugs in the implementation, 84.0% of the attempts with no verified answer end with a report.
 
 The three surfaces can be measured with the tools of the verifier.
-The flat-short form gives Surface B, and the tests that AutoProof generates give Surface C.
+The flat-short form gives Surface B.
+Surface C needs the correct version of each bug: a comparison of text passes 995 answers, and the tests that AutoProof generates pass 458.
 So a benchmark can report the three surfaces in place of one rate.
 
 ** Future work
@@ -980,6 +988,7 @@ Two more go further than the threats:
 The diagram shows every step that checks or tests a class, in the order of the study.
 Only the repair run asks a model.
 The notes name the parts of Inspect AI: the task, the sample, the solver, the scorers and the log.
+The command =autoproof= is the Eiffel compiler with the prover added, so the request for the flat-short form also goes to it.
 
 #+HEADER: :transclude "[[file:../README.org::sequence_diagram]]"
 #+HEADER: :transclude-escape-org no

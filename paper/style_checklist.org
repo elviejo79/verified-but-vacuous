@@ -78,7 +78,7 @@ Two settings do this, and both are in [[file:export.el][export.el]] or in the he
 This command exports the paper, from the root of the repository:
 
 #+begin_src bash :eval no
-emacs --batch --load ~/.emacs.d/init.el --load paper/export.el
+/snap/bin/emacs --batch --load ~/.emacs.d/init.el --load paper/export.el
 #+end_src
 
 This command finds the two defects in the PDF, from the directory =paper=:

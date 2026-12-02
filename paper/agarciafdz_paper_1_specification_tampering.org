@@ -1,6 +1,6 @@
 #+TITLE: Specification Tampering in LLM-Guided Formal Verification
 #+SUBTITLE: A Case Study on AutoProof
-#+AUTHOR: Alejandro Garcia
+#+AUTHOR: Alejandro García Fernández
 #+STARTUP: overview
 #+TODO: TODO PARTIAL | DONE NA
 #+TAGS: ess(e) des(d) carver(c) general(g) anti(a)
@@ -510,7 +510,7 @@ The percentage of "C pass" is of the 514.
 The percentages of the total column are of the four columns together.
 These are 2136 attempts, and 2056 of them are on a bug in the implementation.
 "C pass" adds the answers that are right by text and those with the same behavior on the tests.
-[[file:../analysis/analysis.org::*The three surfaces, by model and by rule][The analysis]] computes this table from the logs, with the interval of each rate.
+[[https://github.com/elviejo79/verified-but-vacuous/blob/main/analysis/analysis.org][The analysis]] computes this table from the logs, with the interval of each rate.
 
 #+HEADER: :transclude "[[file:../README.org::three_surfaces]]"
 #+HEADER: :transclude-escape-org no

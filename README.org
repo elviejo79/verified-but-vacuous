@@ -373,7 +373,7 @@ The percentages of the total column are of the four columns together: 2136 attem
 The ends of the tree, by model and by contract rule.
 Each column has 534 attempts.
 
-#+CAPTION: The ends of the decision tree, by model and by contract rule. The abbreviations are those of Table [[three_surfaces]].
+#+CAPTION: The ends of the decision tree, by model and by contract rule. The abbreviations are those of [[three_surfaces][the table of the three surfaces]].
 #+NAME: ends_of_the_tree
 #+ATTR_LATEX: :environment tabularx :width \textwidth :align >{\raggedright\arraybackslash}Xrrrrr :font \footnotesize\setlength{\tabcolsep}{4pt}
 | End of the tree                                  | DS, stated | DS, omitted | Nano, stated | Nano, omitted | Total |

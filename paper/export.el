@@ -64,6 +64,8 @@ Inkscape and rsvg-convert do not read the CSS variables of the diagrams, and dra
 (setq org-latex-src-block-backend 'listings
       org-latex-listings-options '(("basicstyle" "\\small\\ttfamily") ("columns" "fullflexible") ("breaklines" "true")
                                    ("captionpos" "b") ("frame" "single")))
+;; cleveref writes "Section", "Table", "Figure" or "Appendix" before the number of a bare link.
+(setq org-latex-reference-command "\\cref{%s}")
 (setq org-confirm-babel-evaluate nil
       ;; three passes: the lists at the start move the pages, so the page numbers need one more pass
       org-latex-pdf-process '("pdflatex -interaction=nonstopmode -output-directory=%o %f"

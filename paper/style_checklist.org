@@ -1,0 +1,88 @@
+#+TITLE: Style checklist of the paper
+#+STARTUP: showall
+
+This is the checklist for [[file:paper_for_llm_validator.org][the paper]].
+It comes from the edits of the author to the Background, in the commit =4c27884=.
+Use it on every new or changed passage before a commit.
+
+* Citations
+
+- [ ] A sentence that is about a work starts with the textual citation as its subject.
+  Write =[cite/t:@key] find…=.
+  Do not write "In =[cite:@key]= the authors…", "The work of…" or "The authors of…".
+- [ ] The verb after a textual citation is plural ("find", "use", "claim"), and no second subject follows it.
+- [ ] A citation that is a noun of the sentence is textual: "the datasets of =[cite/t:@key]=", "As in =[cite/t:@key]=".
+- [ ] A citation that only supports a statement is parenthetical, =[cite:@key]=, in the middle or at the end of the sentence.
+- [ ] Two citations in the same place are one citation: =[cite:@a;@b]=.
+- [ ] A table or a figure that comes from another work names it in the caption ("according to =[cite/t:@key]=").
+
+* Cross-references
+
+- [ ] A heading that the paper cites has a =:CUSTOM_ID:= property, with hyphens and no underscore.
+  The ids of the appendix start with =appendix-=.
+- [ ] A link to a section is bare: =[[#id]]=.
+  Do not type "Section" or "Appendix" before it, because the export writes the word.
+- [ ] A link to a table or a figure is bare: =[[name]]=, where the name is the =#+name:= of the element.
+  Do not type "Table", "Figure", "the table" or "the diagram" before it.
+- [ ] A link keeps a description only when the description is a phrase of the sentence: =[[#threats][the threats to validity]]=.
+- [ ] Each research question, where it is stated, ends with a link to the heading that answers it: =([[#rq1]])=.
+- [ ] No sentence has a fixed section number, such as "Section 2".
+- [ ] A link in text that also exports to HTML, such as a caption in [[file:../README.org][the README]], has a description.
+  A bare link there reads as a number alone.
+
+To insert a link in Emacs, press =C-c l= on the target and =C-c C-l= where you cite it, and delete the description.
+
+** How the export writes the word
+
+The package cleveref writes "Section 5.2", "Appendix A.2.2", "Table 3" or "Figure 1" for a bare link.
+Two settings do this, and both are in [[file:export.el][export.el]] or in the header of the paper:
+
+#+begin_src emacs-lisp :eval no
+(setq org-latex-reference-command "\\cref{%s}")
+#+end_src
+
+#+begin_src org
+,#+LATEX_HEADER: \usepackage[capitalise,noabbrev]{cleveref}
+#+end_src
+
+* Structure
+
+- [ ] Reasons, facts or steps that are counted ("First… Second… Third…") are a numbered list, and the sentence before the list ends with a colon.
+- [ ] Named items with a description (the datasets, the surfaces, the parts of Inspect AI) are a description list: =- name :: text=.
+- [ ] A lesson for the reader stands alone in a =VERSE= block, and the sentence before it ends with a colon.
+
+* Flow
+
+- [ ] Each subsection says why it is there and how it relates to the next one ("a precedent to AutoProof", "As we saw in the previous section").
+- [ ] A choice gives its motive first ("For repeatability, we use…").
+- [ ] An acronym is written in full at its first use in the abstract and at its first use in the body ("Language Server Protocol (LSP)").
+
+* Wording
+
+- [ ] "human" and "humans", not "person" and "people", for who writes a contract or a test.
+- [ ] "a task in Inspect AI", not "a task of Inspect AI".
+- [ ] The subject and the verb agree, also when the subject is a citation.
+
+* Layout
+
+- [ ] A new sentence starts on a new line.
+- [ ] The line breaks that the author made inside a sentence stay as they are.
+  Do not join or reflow them.
+
+* Check after an export
+
+- [ ] The PDF text has no "??".
+- [ ] The PDF text has no doubled word, such as "Section Section" or "Table Table".
+- [ ] The output of each block with =:exports both= is in the PDF.
+
+This command exports the paper, from the root of the repository:
+
+#+begin_src bash :eval no
+emacs --batch --load ~/.emacs.d/init.el --load paper/export.el
+#+end_src
+
+This command finds the two defects in the PDF, from the directory =paper=:
+
+#+begin_src bash :eval no
+pdftotext -layout paper_for_llm_validator.pdf - | grep --extended-regexp '\?\?|Section Section|Table Table|Figure Figure|Appendix Appendix'
+#+end_src

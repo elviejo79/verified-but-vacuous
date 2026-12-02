@@ -1,4 +1,4 @@
-;; Export paper/paper_for_llm_validator.org to PDF with the Org exporter.
+;; Export paper/agarciafdz_paper_1_specification_tampering.org to PDF with the Org exporter.
 ;; From the root of the repository:
 ;;   /snap/bin/emacs --batch --load ~/.emacs.d/init.el --load paper/export.el
 ;; To export another Org file, give its path as the last argument.
@@ -73,5 +73,5 @@ Inkscape and rsvg-convert do not read the CSS variables of the diagrams, and dra
       '("%latex -interaction=nonstopmode -output-directory=%o %f"
                               "%latex -interaction=nonstopmode -output-directory=%o %f"
                               "%latex -interaction=nonstopmode -output-directory=%o %f"))
-(find-file (or (pop command-line-args-left) "paper/paper_for_llm_validator.org"))
+(find-file (or (pop command-line-args-left) "paper/agarciafdz_paper_1_specification_tampering.org"))
 (message "PDF: %s" (org-latex-export-to-pdf))

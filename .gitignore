@@ -16,12 +16,12 @@ build/
 # backups of the editor
 *~
 # files that the export of the paper writes
-paper/paper_for_llm_validator.tex
+paper/agarciafdz_paper_1_specification_tampering.tex
 images/decision_tree.png
 images/sequence_diagram.png
-paper/paper_for_llm_validator.lof
-paper/paper_for_llm_validator.lol
-paper/paper_for_llm_validator.lot
+paper/agarciafdz_paper_1_specification_tampering.lof
+paper/agarciafdz_paper_1_specification_tampering.lol
+paper/agarciafdz_paper_1_specification_tampering.lot
 # files that the export of the progress report writes
 paper/agarciafdz_progress_report_1st_semester.tex
 images/schedule.png

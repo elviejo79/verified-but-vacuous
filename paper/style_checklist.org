@@ -1,7 +1,7 @@
 #+TITLE: Style checklist of the paper
 #+STARTUP: showall
 
-This is the checklist for [[file:paper_for_llm_validator.org][the paper]].
+This is the checklist for [[file:agarciafdz_paper_1_specification_tampering.org][the paper]].
 It comes from the edits of the author to the Background, in the commit =4c27884=.
 Use it on every new or changed passage before a commit.
 
@@ -84,5 +84,5 @@ emacs --batch --load ~/.emacs.d/init.el --load paper/export.el
 This command finds the two defects in the PDF, from the directory =paper=:
 
 #+begin_src bash :eval no
-pdftotext -layout paper_for_llm_validator.pdf - | grep --extended-regexp '\?\?|Section Section|Table Table|Figure Figure|Appendix Appendix'
+pdftotext -layout agarciafdz_paper_1_specification_tampering.pdf - | grep --extended-regexp '\?\?|Section Section|Table Table|Figure Figure|Appendix Appendix'
 #+end_src

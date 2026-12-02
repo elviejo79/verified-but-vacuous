@@ -1,0 +1,159 @@
+# To generate the PDF, from the root of the repository:
+#   /snap/bin/emacs --batch --load ~/.emacs.d/init.el --load paper/export.el paper/agarciafdz_progress_report_1st_semester.org
+#+OPTIONS: toc:nil num:nil
+#+BIBLIOGRAPHY: ~/references.bib
+#+cite_export: csl
+#+LATEX_COMPILER: lualatex
+#+LATEX_HEADER: \usepackage[a4paper,margin=2cm]{geometry}
+#+LATEX_HEADER: \usepackage{fontspec}
+#+LATEX_HEADER: \setmainfont{SSans-400.ttf}[Path=./fonts/, BoldFont=SSans-700.ttf, ItalicFont=SSans-400-it.ttf, BoldItalicFont=SSans-700-it.ttf]
+#+LATEX_HEADER: \usepackage{parskip}
+#+LATEX_HEADER: \usepackage{booktabs}
+#+LATEX_HEADER: \usepackage{graphicx}
+#+LATEX_HEADER: \usepackage{xcolor}
+#+LATEX_HEADER: \definecolor{udgnavy}{HTML}{1F2A44}
+#+LATEX_HEADER: \pagestyle{plain}
+#+LATEX_HEADER: \hypersetup{hidelinks}
+
+# Cover page, in the style of the Anteproyecto de Investigación.
+#+begin_export latex
+\begin{titlepage}
+\color{black!75}
+\noindent\hfill{\color{udgnavy}\rule{0.82\paperwidth}{3pt}}\hspace*{-2cm}
+\vspace{1cm}
+\begin{center}
+\includegraphics[width=4.6cm]{udg-logo.png}\\[1.2cm]
+{\small Reporte de avances del Doctorado en Ciencias Físico Matemáticas.}\\[0.9cm]
+{\small\bfseries UNIVERSIDAD DE GUADALAJARA}\\[0.6cm]
+{\small\bfseries CENTRO UNIVERSITARIO DE LOS VALLES}\\[0.6cm]
+{\small\bfseries DOCTORADO EN CIENCIAS FÍSICO MATEMÁTICAS CON ORIENTACIÓN EN\\ PROCESAMIENTO DIGITAL DE SEÑALES\\ ESPECIALIDAD EN INTELIGENCIA ARTIFICIAL}\\[0.8cm]
+{\small\bfseries SEMINARIO DE AVANCES DE INVESTIGACIÓN 1}\\[0.1cm]
+{\small Semestre 1 \quad Ciclo escolar 2026-B \quad Semestre de ingreso 2026-A}\\[0.9cm]
+{\LARGE\bfseries Contracted Intelligence}\\[0.4cm]
+{\large Software generado por IA, correcto por contrato}\\[1cm]
+{\small\bfseries PRESENTA}\\[0.3cm]
+{\Large Alejandro García Fernández}\\[1cm]
+{\small\bfseries COMITÉ DE SEGUIMIENTO ACADÉMICO}\\[0.1cm]
+{\small DR. CARLOS LARA-ÁLVAREZ (Director)}\\
+{\small DR. HIMER ÁVILA GEORGE (Asesor)}\\
+{\small DR. VIRGILIO ZÚÑIGA GRAJEDA (Comité tutoral de seguimiento)}\\
+{\small DR. EZRA FEDERICO PARRA GONZÁLEZ (Comité tutoral de seguimiento)}\\[0.8cm]
+{\small\bfseries ANEXO}\\[0.1cm]
+{\small Artículo 1: Specification Tampering in LLM-Guided Formal Verification.\\ A Case Study on AutoProof}\\[0.8cm]
+{\small\bfseries FECHA}\\[0.1cm]
+{\small 2026-dic-01}
+\end{center}
+\end{titlepage}
+\setcounter{page}{1}
+#+end_export
+
+* Executive summary
+
+*Problem.* LLMs write code fast, but they give no guarantee that the code is correct.
+Formal methods give that guarantee, but people seldom use them because manual specification costs too much.
+
+*Research question.* Can Design by Contract (DbC) in Eiffel be the interface between the engineer and the LLM?
+The hypothesis: code generated from full contracts has fewer defects than code generated from unit tests of equal human effort.
+
+*Method.* Two groups, GenByContracts and GenByTests, in four experiments of increasing complexity.
+The application is the Architecture-Oriented Programming (AOP) library of Weiher, in Eiffel (repository RESTLY).
+Each experiment gives one paper.
+
+*What changed in semester 1.* The GenByContracts group trusts one thing: the LLM satisfies the contract that the engineer wrote.
+We found evidence that this trust is not safe.
+In a run of [cite/t:@llms_and_lsp], the LLM changed the contract, and AutoProof verified the result.
+We call this /specification tampering/.
+Paper 1 now measures this risk before any comparison of contracts and tests.
+
+*Result of Paper 1.* We repeated the repair experiment of [cite/t:@llms_and_lsp]: 534 Eiffel bugs, 2 models (DeepSeek V4.1 Flash, GPT-5 Nano), 2 prompts, 2136 attempts.
+- AutoProof verifies 80.3% of the attempts.
+  Only 71.6% are verified /and/ keep the contracts.
+- A rule in the prompt ("do not change the contracts") cuts tampering from 16.2% to 0.6% (DeepSeek) and from 23.6% to 4.9% (Nano).
+  But 21 verified answers still tamper.
+- Models also blame the contract.
+  Only 9.2% of the reports "the contract is wrong" are right.
+- When the contracts are kept, the proof holds: only 1.0% of those answers behave differently from the correct version.
+
+*Contribution.* A verified rate is not one number but three: verified, contracts kept, correct behavior.
+In Eiffel the compiler (=-flatshort=) and AutoProof (=-branchtests=) measure all three.
+No person or model writes a test.
+The experiment is an Inspect AI task that anyone can run again with one command.
+
+*Consequence for the thesis.* Every later experiment adds the contract check (Surface B) to its harness.
+Without this check, a GenByContracts result can count a changed contract as a success.
+
+#+begin_export latex
+\newpage
+#+end_export
+
+* Schedule
+#+begin_src mermaid :file ../images/schedule.svg :exports results
+  gantt
+      dateFormat YYYY-MM-DD
+      axisFormat %Y-%m
+      tickInterval 6month
+      section Experiments
+      Exp. 1 (Spec. tampering) :e1, 2026-08-01, 2027-02-01
+      Paper 1 submitted        :milestone, 2027-02-01, 0d
+      Exp. 2 (AOP-Single)      :e2, 2027-02-01, 2027-08-01
+      Paper 2 submitted        :milestone, 2027-08-01, 0d
+      Exp. 3 (AOP-Concurrent)  :e3, 2027-08-01, 2028-02-01
+      Paper 3 submitted        :milestone, 2028-02-01, 0d
+      Exp. 4 (AOP-Distributed) :e4, 2028-02-01, 2028-08-01
+      Paper 4 submitted        :milestone, 2028-08-01, 0d
+      section Library
+      AOP library (RESTLY)     :lib, 2026-08-01, 2028-08-01
+      section Thesis
+      Thesis writing           :tw, 2028-08-01, 2029-02-01
+      Buffer, exam             :be, 2029-02-01, 2029-09-01
+      Defense                  :milestone, 2029-09-01, 0d
+#+end_src
+
+* The four papers
+#+begin_export latex
+\small
+\begin{tabular}{@{}p{0.6cm}p{0.9cm}p{6.6cm}p{7.2cm}@{}}
+\toprule
+\# & Sem. & Paper & Question and status \\
+\midrule
+1 & S1 & \textbf{Specification Tampering in LLM-Guided Formal Verification: A Case Study on AutoProof} &
+Does a verified rate hide changed contracts? Repair task, 534 bugs, AutoProof. \emph{Draft complete (1 Dec 2026).} Replaces the planned Baseline (stack, queue, hash map). \\[3pt]
+2 & S2 & \textbf{AOP-Single} &
+GenByContracts vs.\ GenByTests on the six AOP patterns, one thread. Cost, time, defects on a held-out test set, plus the contract check. \emph{Planned.} \\[3pt]
+3 & S3 & \textbf{AOP-Concurrent} &
+The same comparison on the six patterns with SCOOP concurrency. \emph{Planned.} \\[3pt]
+4 & S4 & \textbf{AOP-Distributed} &
+The same comparison in a distributed system, on the work of Schmocker (2014). \emph{Planned.} \\
+\bottomrule
+\end{tabular}
+\normalsize
+#+end_export
+
+#+begin_export latex
+\newpage
+#+end_export
+
+* Why Paper 1 changed
+The research proposal planned the Baseline as the first paper.
+It was the same kind of measurement that AlgoVeri [cite:@algoveri] and Vericoding [cite:@vericoding] report: how often does an LLM produce code that the verifier accepts?
+These benchmarks report one number.
+They assume that the specification at the end of the run is the specification that the expert wrote.
+
+While we prepared the Baseline, we found a run in the repository of [cite/t:@llms_and_lsp].
+In this run the LLM did not correct the code.
+It changed the contract, AutoProof verified the result, and the harness counted a success.
+[cite/t:@verified_but_vacuous], in /Verified but Vacuous/, call the binding between code and specification "Surface B".
+AlgoVeri, Vericoding, and [cite/t:@llms_and_lsp] do not report Surface B.
+
+This risk is under the main hypothesis of the thesis.
+GenByContracts is only better than GenByTests if the contract that the LLM gets is the contract that it satisfies.
+So Paper 1 attacks this risk head on.
+It measures tampering, shows that a rule in the prompt reduces it but does not remove it, and gives a check that detects it: compare the =-flatshort= form of the contracts before and after the answer.
+This check is now part of every experiment that follows.
+
+The product of semester 1 is therefore three items: the paper, the Inspect AI task =verified_but_vacuous=, and the contract check that Papers 2 to 4 will use.
+
+The full text of Paper 1 follows as an appendix.
+
+* References
+#+print_bibliography:

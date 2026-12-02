@@ -1,6 +1,7 @@
 ;; Export paper/paper_for_llm_validator.org to PDF with the Org exporter.
 ;; From the root of the repository:
-;;   emacs --batch --load ~/.emacs.d/init.el --load paper/export.el
+;;   /snap/bin/emacs --batch --load ~/.emacs.d/init.el --load paper/export.el
+;; To export another Org file, give its path as the last argument.
 ;; It needs pdflatex and google-chrome. The blocks of the paper run again, so it also needs apptainer_imgs/eiffel.sif.
 (require 'ox-latex)
 (require 'oc-csl)
@@ -68,8 +69,9 @@ Inkscape and rsvg-convert do not read the CSS variables of the diagrams, and dra
 (setq org-latex-reference-command "\\cref{%s}")
 (setq org-confirm-babel-evaluate nil
       ;; three passes: the lists at the start move the pages, so the page numbers need one more pass
-      org-latex-pdf-process '("pdflatex -interaction=nonstopmode -output-directory=%o %f"
-                              "pdflatex -interaction=nonstopmode -output-directory=%o %f"
-                              "pdflatex -interaction=nonstopmode -output-directory=%o %f"))
-(find-file "paper/paper_for_llm_validator.org")
+      org-latex-pdf-process ;; %latex is pdflatex, or the engine that the file names in #+LATEX_COMPILER
+      '("%latex -interaction=nonstopmode -output-directory=%o %f"
+                              "%latex -interaction=nonstopmode -output-directory=%o %f"
+                              "%latex -interaction=nonstopmode -output-directory=%o %f"))
+(find-file (or (pop command-line-args-left) "paper/paper_for_llm_validator.org"))
 (message "PDF: %s" (org-latex-export-to-pdf))
